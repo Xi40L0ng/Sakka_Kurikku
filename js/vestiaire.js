@@ -40,7 +40,7 @@ function clubRatings(id){const[g,d,m1,m2,a]=best5(id).map(x=>DB[x].st);
   return{att:r99((a[1]+a[0]+a[4])/3*.6+(m1[1]+m2[1])/2*.4),mil:r99((m1[2]+m1[4]+m1[5]+m2[2]+m2[4]+m2[5])/6),def:r99((d[3]+d[0]+d[5])/3*.6+(g[0]+g[1])/2*.4)}}
 const initials=n=>n.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase();
 // Écusson maison (aucun logo réel) aux couleurs de l'équipe.
-const crest=c=>`<svg class="crest" viewBox="0 0 100 116" aria-hidden="true"><path d="M50 3 92 16v38c0 30-19 50-42 59C27 104 8 84 8 54V16Z" fill="${c.col}" stroke="${c.ink||'#fff'}" stroke-width="5"/>
+const crest=c=>c.logo?`<img class="crest logo" src="${c.logo}" alt="">`:`<svg class="crest" viewBox="0 0 100 116" aria-hidden="true"><path d="M50 3 92 16v38c0 30-19 50-42 59C27 104 8 84 8 54V16Z" fill="${c.col}" stroke="${c.ink||'#fff'}" stroke-width="5"/>
   <path d="M8 44h84v18H8z" fill="${c.dk}" opacity=".85"/><text x="50" y="58" text-anchor="middle" font-size="15" font-weight="800" fill="#fff" font-family="M PLUS Rounded 1c,sans-serif">${initials(c.name)}</text>
   <text x="50" y="36" text-anchor="middle" font-size="22" fill="#fff">${c.emb||'★'}</text><text x="50" y="92" text-anchor="middle" font-size="18" fill="${c.ink||'#fff'}" opacity=".9">${c.emb2||''}</text></svg>`;
 function teamCard(side){const id=side==='me'?cfg.club:cfg.vs,c=CLUB[id],st=starsOf(best5(id)),rt=clubRatings(id);
@@ -105,7 +105,8 @@ function showIntro(mode=LAST_MODE){
     else{MINE=lineup(cfg.sqs.draft||[]);OPP=aiSquad(diff.bud,cfg.sqs.draft||[]);setLooks(null,null)}}
   const mine=MINE;
   S_STARS=[starsOf(mine),starsOf(OPP)];
-  const col=(ids,t)=>`<div><h3 style="color:${TEAM[t].col}">${TEAM[t].name}</h3><p class="vstar" title="${String(S_STARS[t]).replace('.',',')} étoiles sur 5">${starTxt(S_STARS[t])}</p><ol>${ids.map((id,i)=>`<li class="t-${DB[id].t}">${miniFace(id)}<span>${esc(DB[id].n)} <small class="player-role"><span class="rib">${TIER[DB[id].t].n}</span> · ${['G','D','M','M','A'][i]}</small></span></li>`).join('')}</ol></div>`;
+  const logoOf=t=>{const c=CLUBS.find(x=>x.name===TEAM[t].name);return c&&c.logo?`<img class="vslogo" src="${c.logo}" alt="">`:''};
+  const col=(ids,t)=>`<div>${logoOf(t)}<h3 style="color:${TEAM[t].col}">${TEAM[t].name}</h3><p class="vstar" title="${String(S_STARS[t]).replace('.',',')} étoiles sur 5">${starTxt(S_STARS[t])}</p><ol>${ids.map((id,i)=>`<li class="t-${DB[id].t}">${miniFace(id)}<span>${esc(DB[id].n)} <small class="player-role"><span class="rib">${TIER[DB[id].t].n}</span> · ${['G','D','M','M','A'][i]}</small></span></li>`).join('')}</ol></div>`;
   const gap=S_STARS[0]-S_STARS[1],weak=gap<0?0:1;
   $('vs').innerHTML=col(mine,0)+'<span class="v">VS</span>'+col(OPP,1);
   $('kitNote').hidden=!KIT_NOTE;$('kitNote').textContent=KIT_NOTE;
