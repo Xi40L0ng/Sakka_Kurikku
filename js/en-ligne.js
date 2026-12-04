@@ -228,8 +228,9 @@ function netEnd(){
   const[a,c]=S.score,r=a>c?'v':a<c?'d':'n';
   renderEnd(r,false);$('rec2').textContent="Match en ligne : pas compté dans ton bilan.";$('end').hidden=false;
   const flip=k=>k[0]==='0'?'1'+k.slice(1):'0'+k.slice(1);
+  // Copies obligatoires : withGuest remet les tableaux à l'endroit en sortant, sur place.
   const data=withGuest(()=>{const L=S.log,pl={};for(const k in L.pl)pl[flip(k)]=L.pl[k];
-    return{n:NET.match,sc:[S.score[0],S.score[1]],shots:L.shots,onT:L.onT,stops:L.stops,slideWin:L.slideWin,pokeWin:L.pokeWin,poss:L.poss.map(r1),fouls:S.foulsBy||[0,0],
+    return{n:NET.match,sc:[S.score[0],S.score[1]],shots:[...L.shots],onT:[...L.onT],stops:[...L.stops],slideWin:[...L.slideWin],pokeWin:[...L.pokeWin],poss:L.poss.map(r1),fouls:[...(S.foulsBy||[0,0])],
       scorers:L.scorers.slice(-24).map(s=>({team:1-s.team,id:s.id,n:s.n,min:s.min,how:s.how})),pl,style:S.style,best:S.best,ud:S.ud,ot:S.ot}});
   const n=NET.match;for(const d of[0,500,1500])setTimeout(()=>{if(NET.room&&NET.match===n)NET.room.emit('end',data).catch(()=>{})},d);
   NET.rec=false;
