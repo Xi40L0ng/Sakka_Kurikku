@@ -62,8 +62,8 @@ KEEP.forEach(a=>DB[a[0]]={id:a[0],n:a[1],t:a[2],st:a.slice(3,6),sk:a[6],hs:a[7],
 const cost=id=>TIER[DB[id].t].c;
 // Équipes toutes faites (mode « Équipes ») : on choisit 5 titulaires dans l'effectif, sans budget.
 const CLUBS=[
-  {id:'orages',name:'Tenki Blue Diamonds',tag:'Côté météo',col:'#2f5bea',dk:'#17318f',gk:'#ffc21a',gkd:'#a87800',ids:['yun','sor','mae','lou','aka','mik','yuk']},
-  {id:'gourmandes',name:'Wagashi Kyoto',tag:'Côté gourmand et jardin',col:'#ff6fae',dk:'#b03a72',gk:'#5fc24a',gkd:'#2f7a22',ids:['chl','ros','han','ine','zoe','jad','pau','rei']}];
+  {id:'orages',name:'Tenki Blue Diamonds',emb:'◆',emb2:'☁',tag:'Côté météo',col:'#2f5bea',dk:'#17318f',gk:'#ffc21a',gkd:'#a87800',ids:['yun','sor','mae','lou','aka','mik','yuk']},
+  {id:'gourmandes',name:'Wagashi Kyoto',emb:'✿',emb2:'🍡',tag:'Côté gourmand et jardin',col:'#ff6fae',dk:'#b03a72',gk:'#5fc24a',gkd:'#2f7a22',ids:['chl','ros','han','ine','zoe','jad','pau','rei']}];
 const CLUB=Object.fromEntries(CLUBS.map(c=>[c.id,c]));
 
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;

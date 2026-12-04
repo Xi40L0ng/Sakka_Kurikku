@@ -31,22 +31,56 @@ function toggle(id){const d=DB[id],i=cfg.sq.indexOf(id);
   cfg.sqs[sqKey()]=[...cfg.sq];save();renderSquad();$('grid').querySelectorAll('.pc').forEach(b=>b.setAttribute('aria-pressed',String(cfg.sq.includes(b.dataset.id))))}
 let S_STARS=[0,0];
 // ----- modes : draft libre / équipes -----
-function clubCard(c){const b5=best5(c.id),st=starsOf(b5),on=cfg.club===c.id;
-  return `<button class="clubc" data-club="${c.id}" aria-pressed="${on}" style="--cc:${c.col};--cd:${c.dk}"><span class="cn">${esc(c.name)}</span><span class="ct">${esc(c.tag)}</span>
-  <span class="cs" title="${String(st).replace('.',',')} étoiles (5 meilleures)">${starTxt(st)}</span><span class="cf">${c.ids.map(id=>miniFace(id)).join('')}</span></button>`}
+// Mode Équipes, comme un « match amical » de jeu de foot : 1) on choisit son équipe et l'adversaire, 2) on ajuste ses titulaires.
+let clubStep='teams',swapSel=null;
+const r99=v=>Math.max(1,Math.min(99,Math.round(v*10)));
+// Notes ATT / MIL / DÉF des 5 meilleures (statistiques sur 10 ramenées sur 99).
+function clubRatings(id){const[g,d,m1,m2,a]=best5(id).map(x=>DB[x].st);
+  return{att:r99((a[1]+a[0]+a[4])/3*.6+(m1[1]+m2[1])/2*.4),mil:r99((m1[2]+m1[4]+m1[5]+m2[2]+m2[4]+m2[5])/6),def:r99((d[3]+d[0]+d[5])/3*.6+(g[0]+g[1])/2*.4)}}
+const initials=n=>n.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase();
+// Écusson maison (aucun logo réel) aux couleurs de l'équipe.
+const crest=c=>`<svg class="crest" viewBox="0 0 100 116" aria-hidden="true"><path d="M50 3 92 16v38c0 30-19 50-42 59C27 104 8 84 8 54V16Z" fill="${c.col}" stroke="#fff" stroke-width="5"/>
+  <path d="M8 44h84v18H8z" fill="${c.dk}" opacity=".85"/><text x="50" y="58" text-anchor="middle" font-size="15" font-weight="800" fill="#fff" font-family="M PLUS Rounded 1c,sans-serif">${initials(c.name)}</text>
+  <text x="50" y="36" text-anchor="middle" font-size="22" fill="#fff">${c.emb||'★'}</text><text x="50" y="92" text-anchor="middle" font-size="18" fill="#fff" opacity=".9">${c.emb2||''}</text></svg>`;
+function teamCard(side){const id=side==='me'?cfg.club:cfg.vs,c=CLUB[id],st=starsOf(best5(id)),rt=clubRatings(id);
+  return `<div class="tpanel"><h4>${side==='me'?'Toi':'Adversaire · IA'}</h4>
+  <div class="tcard" style="--cc:${c.col};--cd:${c.dk}"><button class="tarr" data-side="${side}" data-dir="-1" aria-label="Équipe précédente">◀</button>
+  <div class="tbody"><span class="tn">${esc(c.name)}</span>${crest(c)}<span class="ts" title="${String(st).replace('.',',')} étoiles">${starTxt(st)}<i>${'★'.repeat(5-Math.ceil(st))}</i></span>
+  <span class="tr3"><span><small>ATT</small>${rt.att}</span><span><small>MIL</small>${rt.mil}</span><span><small>DÉF</small>${rt.def}</span></span></div>
+  <button class="tarr" data-side="${side}" data-dir="1" aria-label="Équipe suivante">▶</button></div><p class="tt">${esc(c.tag)} · ${c.ids.length} joueuses</p></div>`}
+const ROLES=['Gardienne','Défenseuse','Milieu','Milieu','Attaquante'];
+function pCard(id,role,sel){const d=DB[id];return `<button class="pick t-${d.t}${sel?' sel':''}" data-pid="${id}">${miniFace(id)}<span><small>${role} · ${TIER[d.t].n}</small><b>${esc(d.n)}</b></span></button>`}
+function renderClub(){
+  const c=CLUB[cfg.club],ln=lineup(cfg.sq)||best5(cfg.club),bench=c.ids.filter(id=>!ln.includes(id));
+  if(clubStep==='teams'){$('clubUI').innerHTML=`<div class="tsel">${teamCard('me')}<span class="tvs">VS</span>${teamCard('vs')}</div>
+    <div class="tact"><button class="ghost tplayers" id="toPlayers" type="button">Modifier les titulaires</button></div>`;return}
+  $('clubUI').innerHTML=`<div class="pstep" style="--cc:${c.col};--cd:${c.dk}"><div class="ph"><button class="ghost" id="backTeams" type="button">← Équipes</button>
+    <h3>${crest(c)}<span>${esc(c.name)}<em>${starTxt(starsOf(ln))}</em></span></h3></div>
+    <p class="hint">Tes titulaires sont prêtes. Pour changer, touche une titulaire puis une remplaçante (gardienne avec gardienne).</p>
+    <h4>Titulaires</h4><div class="pstart">${ln.map((id,i)=>pCard(id,ROLES[i],swapSel===id)).join('')}</div>
+    <h4>Remplaçantes</h4><div class="pbench">${bench.length?bench.map(id=>pCard(id,DB[id].gk?'Gardienne':'Joueuse',swapSel===id)).join(''):'<p class="hint">Personne sur le banc.</p>'}</div></div>`}
+// Titulaires par défaut : les 5 meilleures, gardées ensuite pour chaque équipe.
+function ensureStarters(){if(squadProblem(cfg.sq,cfg.club)){cfg.sq=[...best5(cfg.club)];cfg.sqs[cfg.club]=[...cfg.sq];save()}}
 function renderMode(){
-  const club=cfg.mode==='club';
+  const club=cfg.mode==='club',players=club&&clubStep==='players';
   $('mSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===cfg.mode)));
-  $('budget').hidden=club;$('starbox').hidden=!club;$('clubs').hidden=!club;$('vsSeg').hidden=!club;
-  $('squadNote').textContent=club?`Choisis ton équipe, puis tes 5 titulaires dans son effectif : une gardienne et quatre joueuses. Pas de budget, la force de l'équipe fait le reste.`:'Une gardienne et quatre joueuses de champ. Les postes se placent tout seuls : la meilleure tacleuse en défense, la meilleure frappeuse en pointe.';
-  if(club){const ln=lineup(cfg.sq);$('starNow').textContent=ln?starTxt(starsOf(ln)):'—';
-    $('clubs').innerHTML=CLUBS.map(clubCard).join('');
-    $('vsSeg').innerHTML='<span>Équipe adverse</span>'+CLUBS.map(c=>`<button data-v="${c.id}" aria-pressed="${cfg.vs===c.id}">${esc(c.name)} ${starTxt(starsOf(best5(c.id)))}</button>`).join('')}
+  $('budget').hidden=club;$('clubUI').hidden=!club;$('slots').hidden=club;$('grid').hidden=club;if(club)$('fSeg').hidden=true;$('opts').hidden=false;
+  $('squadNote').textContent=!club?'Une gardienne et quatre joueuses de champ. Les postes se placent tout seuls : la meilleure tacleuse en défense, la meilleure frappeuse en pointe.':
+    players?'Les postes se placent tout seuls selon les qualités de chacune.':"Choisis ton équipe et celle d'en face avec les flèches, puis lance le match : les 5 meilleures sont titulaires. La force est notée sur ces 5 joueuses.";
+  if(club){if(squadProblem(cfg.sq,cfg.club))ensureStarters();renderClub()}
 }
-function switchSquad(fn){cfg.sqs[sqKey()]=[...cfg.sq];fn();cfg.sq=[...(cfg.sqs[sqKey()]||[])];save();renderGrid();renderSquad()}
-$('mSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b&&b.dataset.m!==cfg.mode)switchSquad(()=>cfg.mode=b.dataset.m)});
-$('clubs').addEventListener('click',e=>{const b=e.target.closest('[data-club]');if(b&&b.dataset.club!==cfg.club)switchSquad(()=>cfg.club=b.dataset.club)});
-$('vsSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b){cfg.vs=b.dataset.v;save();renderMode()}});
+function switchSquad(fn){cfg.sqs[sqKey()]=[...cfg.sq];fn();cfg.sq=[...(cfg.sqs[sqKey()]||[])];if(cfg.mode==='club')ensureStarters();swapSel=null;save();renderGrid();renderSquad()}
+$('mSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b&&b.dataset.m!==cfg.mode){clubStep='teams';switchSquad(()=>cfg.mode=b.dataset.m)}});
+$('clubUI').addEventListener('click',e=>{
+  const arr=e.target.closest('.tarr');
+  if(arr){const key=arr.dataset.side==='me'?'club':'vs',i=CLUBS.findIndex(c=>c.id===cfg[key]),n=CLUBS[(i+ +arr.dataset.dir+CLUBS.length)%CLUBS.length].id;
+    if(key==='club')switchSquad(()=>cfg.club=n);else{cfg.vs=n;save();renderMode()}return}
+  if(e.target.closest('#toPlayers')){clubStep='players';swapSel=null;renderSquad();$('clubUI').scrollIntoView({block:'nearest'});return}
+  if(e.target.closest('#backTeams')){clubStep='teams';swapSel=null;renderSquad();return}
+  const pk=e.target.closest('.pick');if(!pk)return;const id=pk.dataset.pid;
+  if(!swapSel||swapSel===id||DB[swapSel].gk!==DB[id].gk||cfg.sq.includes(swapSel)===cfg.sq.includes(id)){swapSel=swapSel===id?null:id;renderClub();return}
+  const out=cfg.sq.includes(id)?id:swapSel,inn=out===id?swapSel:id;cfg.sq=cfg.sq.map(x=>x===out?inn:x);swapSel=null;cfg.sqs[cfg.club]=[...cfg.sq];save();renderSquad();
+});
 $('grid').addEventListener('click',e=>{const b=e.target.closest('button.pc');if(b)toggle(b.dataset.id)});
 $('slots').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b)toggle(b.dataset.rm)});
 $('fSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg.f=b.dataset.f;save();renderGrid()});
@@ -66,7 +100,7 @@ function showIntro(){
   const col=(ids,t)=>`<div><h3 style="color:${TEAM[t].col}">${TEAM[t].name}</h3><p class="vstar" title="${String(S_STARS[t]).replace('.',',')} étoiles sur 5">${starTxt(S_STARS[t])}</p><ol>${ids.map((id,i)=>`<li class="t-${DB[id].t}">${miniFace(id)}<span>${esc(DB[id].n)} <small class="player-role"><span class="rib">${TIER[DB[id].t].n}</span> · ${['G','D','M','M','A'][i]}</small></span></li>`).join('')}</ol></div>`;
   const gap=S_STARS[0]-S_STARS[1],weak=gap<0?0:1;
   $('vs').innerHTML=col(mine,0)+'<span class="v">VS</span>'+col(OPP,1);
-  $('udog').hidden=Math.abs(gap)<1;$('udog').textContent=Math.abs(gap)>=1?`Underdog : ${TEAM[weak].name} ${vb(weak,'part','partent')} avec ${String(Math.abs(gap)).replace('.',',')} étoile${Math.abs(gap)>1?'s':''} de retard.`:'';
+  $('udog').hidden=Math.abs(gap)<UNDERDOG_GAP;$('udog').textContent=Math.abs(gap)>=UNDERDOG_GAP?`Underdog : ${TEAM[weak].name} ${vb(weak,'part','partent')} avec ${String(Math.abs(gap)).replace('.',',')} étoile${Math.abs(gap)>1?'s':''} de retard.`:'';
   $('squad').hidden=true;$('stadium').hidden=false;S=null;resize();newMatch();running=false;updateMatchAudio();['end','pause','mercy','netov'].forEach(i=>$(i).hidden=true);$('intro').hidden=false;if(NET.on)netIntro();else netIntroOff()}
 function start(){if(NET.role==='guest'||NET.gone)return;ac();$('intro').hidden=true;charge=0;mouse.down=false;newMatch();running=true;if(NET.role==='host')netStartHost();updateMatchAudio()}
 function toSquad(){leaveFull();if(NET.room)netLeave();running=false;hideHome();updateMatchAudio();

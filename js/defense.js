@@ -196,7 +196,7 @@ function endBadges(r){
   const L=S.log,[a,c]=S.score,m=a-c,[ms,os]=S_STARS,ev=[...L.scorers].sort((x,y)=>x.min-y.min);
   let s0=0,s1=0,trailed=0,led=0;for(const g of ev){g.team===0?s0++:s1++;trailed=Math.max(trailed,s1-s0);led=Math.max(led,s0-s1)}
   const dec=r==='v'?ev.filter(g=>g.team===0)[c]?.min:r==='d'?ev.filter(g=>g.team===1)[a]?.min:null;
-  const under=os-ms>=1,fav=ms-os>=1,out=[];
+  const under=os-ms>=UNDERDOG_GAP,fav=ms-os>=UNDERDOG_GAP,out=[];
   if(r==='v'){
     if(under)out.push(['⚡',"Exploit d'underdog !"]);
     if(m>=5)out.push(['🎆','Démonstration !']);else if(m>=3)out.push(['💥','Victoire explosive !']);

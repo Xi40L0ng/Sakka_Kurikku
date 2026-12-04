@@ -14,6 +14,8 @@ const byValue=(a,b)=>cost(b)-cost(a)||statSum(b)-statSum(a);
 // Les 5 meilleures d'un effectif : la meilleure gardienne et les 4 meilleures joueuses de champ.
 function best5(club){const ids=CLUB[club].ids,g=ids.filter(id=>DB[id].gk).sort(byValue),f=ids.filter(id=>!DB[id].gk).sort(byValue);return lineup([g[0],...f.slice(0,4)])}
 // Étoiles = rareté moyenne des 5 titulaires (N 1, R 2, SR 4, SSR 5), à la demi-étoile près.
+// Écart d'étoiles à partir duquel on parle d'underdog (bandeau avant-match et phrases de fin).
+const UNDERDOG_GAP=2;
 const starsOf=ids=>Math.round(ids.reduce((s,id)=>s+cost(id),0)/5*2)/2;
 const starTxt=v=>'★'.repeat(Math.floor(v))+(v%1?'½':'');
 const clubOfSquad=sq=>CLUBS.find(c=>sq.every(id=>c.ids.includes(id)))||null;
