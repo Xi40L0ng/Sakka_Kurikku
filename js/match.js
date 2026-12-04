@@ -125,7 +125,17 @@ function update(dt,realDt=dt){
   const ch=[chaser(0),chaser(1)];
   updateAISprint(ch[1],dt);if(AUTO)updateAISprint(ch[0],dt,0);
   aiLoop(dt,ch,null)}
-  separate();tackles();if(S.state!=='play')return;penCheck();ballPhys(dt,false);if(!AUTO)playBuffered(hum());if(NET.on)withGuest(()=>playBuffered(hum()));pickup();
+  separate();keepBoxClear();tackles();if(S.state!=='play')return;penCheck();ballPhys(dt,false);if(!AUTO)playBuffered(hum());if(NET.on)withGuest(()=>playBuffered(hum()));pickup();
+}
+// Relance de la gardienne : tant qu'elle a le ballon dans sa surface, les adversaires n'ont pas le droit d'y entrer.
+function keepBoxClear(){
+  const k=S.ball.owner;if(!k||!gkp(k)||!inBox(k)){S.boxNote=null;return}
+  const t=k.team,x0=t?W-BOX:0,x1=t?W:BOX,y0=H/2-BOXH/2,y1=H/2+BOXH/2,m=PR+2;
+  for(const p of S.P){if(p.team===t)continue;
+    if(p.x<x0-m||p.x>x1+m||p.y<y0-m||p.y>y1+m)continue;
+    const front=t?x0-m:x1+m,dFront=Math.abs(p.x-front),dTop=Math.abs(p.y-(y0-m)),dBot=Math.abs(p.y-(y1+m)),dm=Math.min(dFront,dTop,dBot);
+    if(dm===dFront){p.x=front;p.vx=t?Math.min(0,p.vx):Math.max(0,p.vx)}else if(dm===dTop){p.y=y0-m;p.vy=Math.min(0,p.vy)}else{p.y=y1+m;p.vy=Math.max(0,p.vy)}
+    if(p.human&&S.boxNote!==S.ball.kid){S.boxNote=S.ball.kid;say('Relance : surface interdite',p.x,p.y-34,'#ffd9a8')}}
 }
 function humanStep(dt,realDt){const b=S.ball;
   if(MIR&&NET.pendingSw){NET.pendingSw=false;manualSwitch()}
@@ -204,7 +214,7 @@ function aiLoop(dt,ch,only){const b=S.ball;
     if(o&&o.team!==p.team&&!gkp(o)&&p.cd<=0&&(!gkp(p)||inBox(p))&&dist(p,o)<(p.team?diff.tackleRange:50)+22&&Math.random()<rate*dt){const dd=dist(p,o)||1,back=((o.x-p.x)*o.fx+(o.y-p.y)*o.fy)/dd>.35;
       if(gkp(p)){slide(p,o.x+o.vx*.15,o.y+o.vy*.15);continue}
       if(dd<34&&Math.random()<.55){poke(p,o);continue}
-      if(!back||Math.random()<.12){slide(p,o.x+o.vx*.15,o.y+o.vy*.15);continue}
+      if(!back||Math.random()<(inBox(p)?.02:.06)){slide(p,o.x+o.vx*.15,o.y+o.vy*.15);continue}
       if(dd<40){poke(p,o);continue}}
     aiOff(p,dt,ch[p.team])}
 }

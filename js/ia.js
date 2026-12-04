@@ -115,7 +115,9 @@ function tackles(){const b=S.ball;
       let c=base*(p.team?diff.tackleQuality:1)-(cl(o)-5)*.025-(o.tr==='mur'?.2:0)-eff(o,'dodgeTac');
       if(o.dodge>0){o.dodge=0;c=0;say('Esquive !',o.x,o.y-34,'#ffd9a8')}
       const behind=p.fx*o.fx+p.fy*o.fy>.55,ok=Math.random()<clamp(c,.04,.96);
-      if(Math.random()<(ok?(behind?.18:.02):(behind?.42:.1))){o.stun=.45;foul(p,o,behind);return}
+      // Arbitre plus clément, surtout dans la surface (moins de penaltys sifflés pour des contacts légers).
+      const box=inBox({team:p.team,x:o.x,y:o.y});
+      if(Math.random()<(ok?(behind?.08:.01):(behind?.22:.04))*(box?.5:1)){o.stun=.45;foul(p,o,behind);return}
       if(ok){S.log.slideWin[p.team]++;pls(p).tk++;o.stun=.45;o.kc=.6;pop(p);breakCombo(o.team)}}
     else if(!o&&b.z<10&&dist(p,b)<PR+BR+8){
       const impact=ballImpact(p,b);
