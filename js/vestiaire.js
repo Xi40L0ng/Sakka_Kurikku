@@ -40,12 +40,12 @@ function clubRatings(id){const[g,d,m1,m2,a]=best5(id).map(x=>DB[x].st);
   return{att:r99((a[1]+a[0]+a[4])/3*.6+(m1[1]+m2[1])/2*.4),mil:r99((m1[2]+m1[4]+m1[5]+m2[2]+m2[4]+m2[5])/6),def:r99((d[3]+d[0]+d[5])/3*.6+(g[0]+g[1])/2*.4)}}
 const initials=n=>n.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase();
 // Écusson maison (aucun logo réel) aux couleurs de l'équipe.
-const crest=c=>`<svg class="crest" viewBox="0 0 100 116" aria-hidden="true"><path d="M50 3 92 16v38c0 30-19 50-42 59C27 104 8 84 8 54V16Z" fill="${c.col}" stroke="#fff" stroke-width="5"/>
+const crest=c=>`<svg class="crest" viewBox="0 0 100 116" aria-hidden="true"><path d="M50 3 92 16v38c0 30-19 50-42 59C27 104 8 84 8 54V16Z" fill="${c.col}" stroke="${c.ink||'#fff'}" stroke-width="5"/>
   <path d="M8 44h84v18H8z" fill="${c.dk}" opacity=".85"/><text x="50" y="58" text-anchor="middle" font-size="15" font-weight="800" fill="#fff" font-family="M PLUS Rounded 1c,sans-serif">${initials(c.name)}</text>
-  <text x="50" y="36" text-anchor="middle" font-size="22" fill="#fff">${c.emb||'★'}</text><text x="50" y="92" text-anchor="middle" font-size="18" fill="#fff" opacity=".9">${c.emb2||''}</text></svg>`;
+  <text x="50" y="36" text-anchor="middle" font-size="22" fill="#fff">${c.emb||'★'}</text><text x="50" y="92" text-anchor="middle" font-size="18" fill="${c.ink||'#fff'}" opacity=".9">${c.emb2||''}</text></svg>`;
 function teamCard(side){const id=side==='me'?cfg.club:cfg.vs,c=CLUB[id],st=starsOf(best5(id)),rt=clubRatings(id);
   return `<div class="tpanel"><h4>${side==='me'?'Toi':'Adversaire · IA'}</h4>
-  <div class="tcard" style="--cc:${c.col};--cd:${c.dk}"><button class="tarr" data-side="${side}" data-dir="-1" aria-label="Équipe précédente">◀</button>
+  <div class="tcard${c.ink?' light':''}" style="--cc:${c.cg?c.cg[0]:c.col};--cd:${c.cg?c.cg[1]:c.dk};color:${c.ink||'#fff'}"><button class="tarr" data-side="${side}" data-dir="-1" aria-label="Équipe précédente">◀</button>
   <div class="tbody"><span class="tn">${esc(c.name)}</span>${crest(c)}<span class="ts" title="${String(st).replace('.',',')} étoiles">${starTxt(st)}<i>${'★'.repeat(5-Math.ceil(st))}</i></span>
   <span class="tr3"><span><small>ATT</small>${rt.att}</span><span><small>MIL</small>${rt.mil}</span><span><small>DÉF</small>${rt.def}</span></span>
   <span class="kits">${['home','away'].map(k=>{const L=lookOf(id,0,k);return `<button class="kit" data-side="${side}" data-kit="${k}" aria-pressed="${(side==='me'?cfg.kitMe:cfg.kitVs)===k}" style="--k:${L.col};--kd:${L.dk}"><i></i>${k==='home'?'Domicile':'Extérieur'}</button>`}).join('')}</span></div>
@@ -57,7 +57,7 @@ function renderClub(){
   if(clubStep==='teams'){$('clubUI').innerHTML=`<div class="tsel">${teamCard('me')}<span class="tvs">VS</span>${teamCard('vs')}</div>
     <p class="kitprev">${(()=>{const r=resolveKits(lookOf(cfg.club,0,cfg.kitMe),lookOf(cfg.vs,1,cfg.kitVs),cfg.club,cfg.vs);return r[2]==null?'':r[2]===2?'Couleurs trop proches : les deux équipes changeront de maillot.':`Couleurs trop proches : ${r[2]===0?'tu joueras':"l'adversaire jouera"} en maillot ${(r[2]===0?r[0]:r[1]).kit==='away'?'extérieur':'domicile'}.`})()}</p>
     <div class="tact"><button class="ghost tplayers" id="toPlayers" type="button">Modifier les titulaires</button></div>`;return}
-  $('clubUI').innerHTML=`<div class="pstep" style="--cc:${c.col};--cd:${c.dk}"><div class="ph"><button class="ghost" id="backTeams" type="button">← Équipes</button>
+  $('clubUI').innerHTML=`<div class="pstep" style="--cc:${c.ink?c.dk:c.col};--cd:${c.dk}"><div class="ph"><button class="ghost" id="backTeams" type="button">← Équipes</button>
     <h3>${crest(c)}<span>${esc(c.name)}<em>${starTxt(starsOf(ln))}</em></span></h3></div>
     <p class="hint">Tes titulaires sont prêtes. Pour changer, touche une titulaire puis une remplaçante (gardienne avec gardienne).</p>
     <h4>Titulaires</h4><div class="pstart">${ln.map((id,i)=>pCard(id,ROLES[i],swapSel===id)).join('')}</div>
