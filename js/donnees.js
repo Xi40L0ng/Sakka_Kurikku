@@ -15,8 +15,8 @@ const DIFF={
     pressRange:Infinity,sprintRest:.77,sprintLength:1,pressSprint:true,
     shotPower:1,shotRange:1,err:.22,signature:true,anticipation:1,save:1}
 };
-const LOOK_DEFAULT=[{name:'Les Braises',col:'#ff5a3c',dk:'#9e2a14'},{name:'Les Vagues',col:'#3fb6ff',dk:'#135f96'}];
-const TEAM=[{...LOOK_DEFAULT[0]},{...LOOK_DEFAULT[1]}];
+const LOOK_DEFAULT=[{name:'Les Braises',col:'#ff5a3c',dk:'#9e2a14',away:{col:'#2b2d3a',dk:'#ff5a3c'}},{name:'Les Vagues',col:'#3fb6ff',dk:'#135f96',away:{col:'#f2f6fb',dk:'#3fb6ff'}}];
+const TEAM=[{name:LOOK_DEFAULT[0].name,col:LOOK_DEFAULT[0].col,dk:LOOK_DEFAULT[0].dk},{name:LOOK_DEFAULT[1].name,col:LOOK_DEFAULT[1].col,dk:LOOK_DEFAULT[1].dk}];
 const TIER={L:{n:'SSR',c:5},O:{n:'SR',c:4},A:{n:'R',c:2},B:{n:'N',c:1}};
 const TRAIT={chef:["Cheffe d'orchestre","bonus des une-deux doublés"],magie:['Toucher magique','fenêtre de une touche plus large, passes directes plus vives'],
   canon:['Frappe lointaine','tirs de loin bien plus précis'],volee:['Renarde des surfaces','reprises en une touche bien plus puissantes'],
@@ -62,12 +62,12 @@ KEEP.forEach(a=>DB[a[0]]={id:a[0],n:a[1],t:a[2],st:a.slice(3,6),sk:a[6],hs:a[7],
 const cost=id=>TIER[DB[id].t].c;
 // Équipes toutes faites (mode « Équipes ») : on choisit 5 titulaires dans l'effectif, sans budget.
 const CLUBS=[
-  {id:'orages',name:'Tenki Blue Diamonds',emb:'◆',emb2:'☁',tag:'Côté météo',col:'#2f5bea',dk:'#17318f',gk:'#ffc21a',gkd:'#a87800',ids:['yun','sor','mae','lou','aka','mik','yuk']},
-  {id:'gourmandes',name:'Wagashi Kyoto',emb:'✿',emb2:'🍡',tag:'Côté gourmand et jardin',col:'#ff6fae',dk:'#b03a72',gk:'#5fc24a',gkd:'#2f7a22',ids:['chl','ros','han','ine','zoe','jad','pau','rei']}];
+  {id:'orages',name:'Tenki Blue Diamonds',emb:'◆',emb2:'☁',tag:'Côté météo',col:'#2f5bea',dk:'#17318f',away:{col:'#f2f5ff',dk:'#2f5bea',gk:'#e0485a',gkd:'#8a1e2c'},gk:'#ffc21a',gkd:'#a87800',ids:['yun','sor','mae','lou','aka','mik','yuk']},
+  {id:'gourmandes',name:'Wagashi Kyoto',emb:'✿',emb2:'🍡',tag:'Côté gourmand et jardin',away:{col:'#8cbf4a',dk:'#3f6a1e',gk:'#9b5cff',gkd:'#5b2fb0'},col:'#ff6fae',dk:'#b03a72',gk:'#5fc24a',gkd:'#2f7a22',ids:['chl','ros','han','ine','zoe','jad','pau','rei']}];
 const CLUB=Object.fromEntries(CLUBS.map(c=>[c.id,c]));
 
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const cfg={mode:'draft',club:'orages',vs:'gourmandes',sqs:{},d:'normal',len:180,tac:'eq',f:'all',sq:[],rec:{v:0,n:0,d:0},bestStyle:0,sound:true};
+const cfg={kitMe:'home',kitVs:'home',mode:'draft',club:'orages',vs:'gourmandes',sqs:{},d:'normal',len:180,tac:'eq',f:'all',sq:[],rec:{v:0,n:0,d:0},bestStyle:0,sound:true};
 try{const s=JSON.parse(localStorage.getItem('clic-frappe3')||'{}');for(const k in cfg)if(s[k]!=null)cfg[k]=s[k];cfg.sq=cfg.sq.filter(id=>DB[id])}catch(e){}
 if(!CLUB[cfg.club])cfg.club=CLUBS[0].id;if(!CLUB[cfg.vs])cfg.vs=CLUBS[1].id;if(cfg.mode!=='club')cfg.mode='draft';
 if(!cfg.sqs||typeof cfg.sqs!=='object')cfg.sqs={};if(!Array.isArray(cfg.sqs.draft))cfg.sqs.draft=cfg.mode==='draft'?[...cfg.sq]:[];

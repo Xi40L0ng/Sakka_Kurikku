@@ -289,3 +289,9 @@ html.tm .ov .card{zoom:.74}
 .pick.sel{border-color:#ffb21e;box-shadow:0 0 0 3px #ffd84a,0 3px 0 #b9dcef;transform:translateY(-2px)}
 @media(max-width:700px){.tsel{grid-template-columns:1fr}.tvs{text-align:center}}
 .tplayers{min-height:44px;padding:0 18px;border-radius:99px;border:2px solid #7cc84f;background:#fff;color:#3b3f55;font-weight:800;font-family:inherit;cursor:pointer}
+.kits{display:flex;gap:8px;margin-top:4px}
+.kit{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:99px;border:2px solid rgba(255,255,255,.45);background:rgba(0,0,0,.15);color:#fff;font:700 13px "M PLUS Rounded 1c",sans-serif;cursor:pointer}
+.kit i{width:18px;height:18px;border-radius:50%;background:linear-gradient(135deg,var(--k) 55%,var(--kd) 55%);border:2px solid #fff}
+.kit[aria-pressed=true]{background:rgba(255,255,255,.95);color:#1d232b;border-color:#fff}
+.kitprev{min-height:1.2em;margin:8px 0 0!important;text-align:center;color:#b05a00;font-weight:800;font-size:14px}
+#kitNote{margin:0 0 10px!important;color:#9fd0ff!important;font-weight:700;font-size:14px}

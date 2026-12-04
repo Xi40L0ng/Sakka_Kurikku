@@ -30,11 +30,27 @@ function squadProblem(sq,club){
 // « Les Braises s'imposent » mais « Wagashi Kyoto s'impose » : le verbe suit le nom.
 const plur=t=>TEAM[t].name.startsWith('Les ');
 const vb=(t,sing,pl)=>plur(t)?pl:sing;
-const lookOf=(club,side)=>club&&CLUB[club]?{name:CLUB[club].name,col:CLUB[club].col,dk:CLUB[club].dk,gk:CLUB[club].gk,gkd:CLUB[club].gkd}:{...LOOK_DEFAULT[side]};
+// Maillot domicile ou extérieur d'une équipe (une équipe du mode Équipes, ou Braises / Vagues en draft).
+function lookOf(club,side,kit='home'){const c=club&&CLUB[club]?CLUB[club]:LOOK_DEFAULT[side],k=kit==='away'&&c.away?c.away:c;
+  return{name:c.name,col:k.col,dk:k.dk,gk:k.gk||c.gk,gkd:k.gkd||c.gkd,kit:kit==='away'&&c.away?'away':'home'}}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const kitClash=(a,b)=>{const x=rgb(a.col),y=rgb(b.col);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])<140};
+// Deux maillots trop proches : le camp 1 (l'IA, ou l'invité en ligne) change de maillot, sinon le camp 0.
+function resolveKits(a,b,ca,cb){
+  if(!kitClash(a,b))return[a,b,null];
+  const b2=lookOf(cb,1,b.kit==='away'?'home':'away');if(!kitClash(a,b2))return[a,b2,1];
+  const a2=lookOf(ca,0,a.kit==='away'?'home':'away');if(!kitClash(a2,b))return[a2,b,0];
+  return[a2,b2,2];
+}
 // Couleurs du match : TEAM[0] = mon camp. Même équipe des deux côtés : on garde rouge et bleu pour les distinguer.
-function setLooks(myClub,oppClub,mySide=0){
-  const same=myClub&&myClub===oppClub;
-  TEAM[0]=same?{...LOOK_DEFAULT[mySide]}:lookOf(myClub,mySide);TEAM[1]=same?{...LOOK_DEFAULT[1-mySide]}:lookOf(oppClub,1-mySide);
+// Couleurs du match : TEAM[0] = mon camp. Les maillots se décident sur les camps réels (hôte / invité) pour être les mêmes chez les deux.
+let KIT_NOTE='';
+function setLooks(myClub,oppClub,mySide=0,myKit='home',oppKit='home'){
+  const real=mySide===0?[[myClub,myKit],[oppClub,oppKit]]:[[oppClub,oppKit],[myClub,myKit]];
+  const[a,b,changed]=resolveKits(lookOf(real[0][0],0,real[0][1]),lookOf(real[1][0],1,real[1][1]),real[0][0],real[1][0]);
+  const L=mySide===0?[a,b]:[b,a];TEAM[0]=L[0];TEAM[1]=L[1];
+  const ch=changed===2?null:changed==null?null:(changed===mySide?TEAM[0]:TEAM[1]);
+  KIT_NOTE=changed==null?'':changed===2?'Couleurs trop proches : les deux équipes changent de maillot.':`Couleurs trop proches : ${ch===TEAM[0]?'ton équipe joue':"l'adversaire joue"} en maillot ${ch.kit==='away'?'extérieur':'domicile'}.`;
   for(const k in PC)delete PC[k];
   if(typeof paintHudTeams==='function')paintHudTeams();
 }
@@ -47,7 +63,7 @@ const busy=p=>p.sl>0||p.stun>0;
 function slide(p,tx,ty){if(p.cd>0||busy(p))return;const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1;p.fx=dx/d;p.fy=dy/d;const v=gkp(p)?420:326+p.st[3]*15;p.vx=p.fx*v;p.vy=p.fy*v;p.sl=.34;p.cd=tcd(p);S.log.slide[p.team]++;p.hit=false;if(S.ball.owner===p)S.ball.owner=null;sfx('slide',p.x)}
 function pop(p){const b=S.ball;b.owner=null;b.z=0;b.vz=0;b.vx=p.fx*235+(Math.random()-.5)*70;b.vy=p.fy*235+(Math.random()-.5)*70;b.last=p;b.kid++;b.fire=false;b.glow=null;b.finish=null;b.shotBy=null;b.passTo=null;b.deflected=false;sfx('tackle',b.x)}
 function newMatch(){
-  const mine=NET.on?NET.mine:lineup(cfg.sq),P=[];mine.forEach((id,i)=>P.push(mk(0,i,id)));OPP.forEach((id,i)=>P.push(mk(1,i,id)));
+  const mine=NET.on?NET.mine:(MINE||lineup(cfg.sq)),P=[];mine.forEach((id,i)=>P.push(mk(0,i,id)));OPP.forEach((id,i)=>P.push(mk(1,i,id)));
   P[4].human=true;if(NET.on)P[9].human=true;
   S={P,ball:{x:W/2,y:H/2,z:0,vz:0,vx:0,vy:0,owner:null,last:null,kid:0,fire:false,glow:null,finish:null,shotBy:null,passTo:null,deflected:false},score:[0,0],t:matchRules.length,state:'play',msgT:0,next:0,freeze:0,shake:0,paused:false,swT:0,fx:[],tx:[],buf:null,lastPass:null,
     chatter:{left:7+Math.random()*5,bubble:null,used:new Set(),last:null},

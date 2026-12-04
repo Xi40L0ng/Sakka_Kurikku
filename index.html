@@ -40,7 +40,7 @@
   <div class="opts" id="opts">
     <div class="seg" id="dSeg"><span>Adversaire</span><button data-d="facile">Facile</button><button data-d="normal">Normal</button><button data-d="pro">Pro</button></div>
     <div class="seg" id="lSeg"><span>Durée</span><button data-l="120">2 min</button><button data-l="180">3 min</button><button data-l="300">5 min</button></div>
-    <div><button class="go" id="play">Au match</button><button class="ghost mpbtn" id="mpOpen" type="button">En ligne</button><div class="why" id="why"></div></div>
+    <div><button class="go" id="play">Au match</button><button class="go" id="playClub" hidden>Au match</button><button class="ghost mpbtn" id="mpOpen" type="button">En ligne</button><div class="why" id="why"></div></div>
   </div>
   <div class="seg" id="fSeg" style="margin-bottom:14px"><span>Afficher</span><button data-f="all">Tous</button><button data-f="L">SSR</button><button data-f="O">SR</button><button data-f="A">R</button><button data-f="B">N</button><button data-f="G">Gardiennes</button></div>
   <div class="grid" id="grid"></div>
@@ -63,7 +63,7 @@
   <div class="house">
     <div id="wrap">
       <canvas id="c" aria-label="Terrain de foot jouable"></canvas>
-      <div class="ov" id="intro" hidden><div class="card"><h2 id="introTitle">Ce soir au stade</h2><div class="vs" id="vs"></div><p class="udog" id="udog" hidden></p><p class="thint">Pouce gauche n'importe où à gauche : déplacer (à fond = sprint). À droite : Tir, Passe, Tacle. Tir vise le but, Passe la coéquipière entourée.</p><button class="go" id="kick">Coup d'envoi</button><p class="mpw" id="introWait" hidden>L'hôte va donner le coup d'envoi…</p></div></div>
+      <div class="ov" id="intro" hidden><div class="card"><h2 id="introTitle">Ce soir au stade</h2><div class="vs" id="vs"></div><p class="udog" id="udog" hidden></p><p class="kitnote" id="kitNote" hidden></p><p class="thint">Pouce gauche n'importe où à gauche : déplacer (à fond = sprint). À droite : Tir, Passe, Tacle. Tir vise le but, Passe la coéquipière entourée.</p><button class="go" id="kick">Coup d'envoi</button><p class="mpw" id="introWait" hidden>L'hôte va donner le coup d'envoi…</p></div></div>
       <div class="ov" id="netov" hidden><div class="card"><h2>En ligne</h2><p id="netP"></p><button class="go" id="netBack" type="button">Retour au vestiaire</button></div></div>
       <div class="ov" id="end" hidden><div class="card endc"><div id="endBody"></div>
         <div class="ebtn"><button class="go" id="again">Rejouer</button><button class="ghost" id="toSquad">Vestiaire</button></div><div class="rec" id="rec2"></div></div></div>

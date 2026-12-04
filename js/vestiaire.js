@@ -23,7 +23,8 @@ function renderSquad(){const tot=cfg.sq.reduce((s,id)=>s+cost(id),0),g=cfg.sq.fi
   let html='';for(let i=0;i<5;i++){const id=order[i];html+=id?`<div class="slot full">${miniFace(id)}<div><small>${lab?lab[i]:DB[id].gk?'Gardienne':'Joueuse'} · ${TIER[DB[id].t].n}</small><b>${esc(DB[id].n)}</b></div><button class="x" data-rm="${id}" aria-label="Retirer ${esc(DB[id].n)}">×</button></div>`:`<div class="slot"><small>${i===0&&!g?'Gardienne à choisir':'Place libre'}</small></div>`}
   $('slots').innerHTML=html;
   const why=squadProblem(cfg.sq,cfg.mode==='club'?cfg.club:null);renderMode();
-  $('why').textContent=why;$('play').disabled=!!why}
+  $('why').textContent=why;const club=cfg.mode==='club';$('play').hidden=club;$('playClub').hidden=!club;
+  $('play').disabled=!!squadProblem(cfg.sqs.draft||[],null);$('playClub').disabled=!!squadProblem(cfg.sqs[cfg.club]||[],cfg.club)}
 function toggle(id){const d=DB[id],i=cfg.sq.indexOf(id);
   if(i>=0)cfg.sq.splice(i,1);
   else if(d.gk){cfg.sq=cfg.sq.filter(x=>!DB[x].gk);cfg.sq.push(id)}
@@ -46,13 +47,15 @@ function teamCard(side){const id=side==='me'?cfg.club:cfg.vs,c=CLUB[id],st=stars
   return `<div class="tpanel"><h4>${side==='me'?'Toi':'Adversaire · IA'}</h4>
   <div class="tcard" style="--cc:${c.col};--cd:${c.dk}"><button class="tarr" data-side="${side}" data-dir="-1" aria-label="Équipe précédente">◀</button>
   <div class="tbody"><span class="tn">${esc(c.name)}</span>${crest(c)}<span class="ts" title="${String(st).replace('.',',')} étoiles">${starTxt(st)}<i>${'★'.repeat(5-Math.ceil(st))}</i></span>
-  <span class="tr3"><span><small>ATT</small>${rt.att}</span><span><small>MIL</small>${rt.mil}</span><span><small>DÉF</small>${rt.def}</span></span></div>
+  <span class="tr3"><span><small>ATT</small>${rt.att}</span><span><small>MIL</small>${rt.mil}</span><span><small>DÉF</small>${rt.def}</span></span>
+  <span class="kits">${['home','away'].map(k=>{const L=lookOf(id,0,k);return `<button class="kit" data-side="${side}" data-kit="${k}" aria-pressed="${(side==='me'?cfg.kitMe:cfg.kitVs)===k}" style="--k:${L.col};--kd:${L.dk}"><i></i>${k==='home'?'Domicile':'Extérieur'}</button>`}).join('')}</span></div>
   <button class="tarr" data-side="${side}" data-dir="1" aria-label="Équipe suivante">▶</button></div><p class="tt">${esc(c.tag)} · ${c.ids.length} joueuses</p></div>`}
 const ROLES=['Gardienne','Défenseuse','Milieu','Milieu','Attaquante'];
 function pCard(id,role,sel){const d=DB[id];return `<button class="pick t-${d.t}${sel?' sel':''}" data-pid="${id}">${miniFace(id)}<span><small>${role} · ${TIER[d.t].n}</small><b>${esc(d.n)}</b></span></button>`}
 function renderClub(){
   const c=CLUB[cfg.club],ln=lineup(cfg.sq)||best5(cfg.club),bench=c.ids.filter(id=>!ln.includes(id));
   if(clubStep==='teams'){$('clubUI').innerHTML=`<div class="tsel">${teamCard('me')}<span class="tvs">VS</span>${teamCard('vs')}</div>
+    <p class="kitprev">${(()=>{const r=resolveKits(lookOf(cfg.club,0,cfg.kitMe),lookOf(cfg.vs,1,cfg.kitVs),cfg.club,cfg.vs);return r[2]==null?'':r[2]===2?'Couleurs trop proches : les deux équipes changeront de maillot.':`Couleurs trop proches : ${r[2]===0?'tu joueras':"l'adversaire jouera"} en maillot ${(r[2]===0?r[0]:r[1]).kit==='away'?'extérieur':'domicile'}.`})()}</p>
     <div class="tact"><button class="ghost tplayers" id="toPlayers" type="button">Modifier les titulaires</button></div>`;return}
   $('clubUI').innerHTML=`<div class="pstep" style="--cc:${c.col};--cd:${c.dk}"><div class="ph"><button class="ghost" id="backTeams" type="button">← Équipes</button>
     <h3>${crest(c)}<span>${esc(c.name)}<em>${starTxt(starsOf(ln))}</em></span></h3></div>
@@ -72,6 +75,7 @@ function renderMode(){
 function switchSquad(fn){cfg.sqs[sqKey()]=[...cfg.sq];fn();cfg.sq=[...(cfg.sqs[sqKey()]||[])];if(cfg.mode==='club')ensureStarters();swapSel=null;save();renderGrid();renderSquad()}
 $('mSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b&&b.dataset.m!==cfg.mode){clubStep='teams';switchSquad(()=>cfg.mode=b.dataset.m)}});
 $('clubUI').addEventListener('click',e=>{
+  const kb=e.target.closest('.kit');if(kb){cfg[kb.dataset.side==='me'?'kitMe':'kitVs']=kb.dataset.kit;save();renderClub();return}
   const arr=e.target.closest('.tarr');
   if(arr){const key=arr.dataset.side==='me'?'club':'vs',i=CLUBS.findIndex(c=>c.id===cfg[key]),n=CLUBS[(i+ +arr.dataset.dir+CLUBS.length)%CLUBS.length].id;
     if(key==='club')switchSquad(()=>cfg.club=n);else{cfg.vs=n;save();renderMode()}return}
@@ -89,23 +93,28 @@ function seg(id,attr,key){const el=$(id),paint=()=>el.querySelectorAll('button')
 seg('dSeg','d','d');seg('lSeg','l','len');
 function recTxt(){const r=cfg.rec,t=`Ton bilan sur ce navigateur : ${r.v} victoire${r.v>1?'s':''}, ${r.n} nul${r.n>1?'s':''}, ${r.d} défaite${r.d>1?'s':''} · record de style ${cfg.bestStyle}`;$('rec').textContent=t;$('rec2').textContent=t}
 
-function showIntro(){
+// Le mode est donné par le bouton : « Au match » du draft et « Au match » des équipes ne partagent rien.
+let LAST_MODE='draft',MINE=null;
+function showIntro(mode=LAST_MODE){
   if(NET.gone)return netGone(NET.goneMsg);
+  LAST_MODE=mode;
   hideHome();
-  if(NET.on){matchRules={difficulty:'mp',length:NET.len};diff=DIFF.mp;OPP=NET.opp;setLooks(NET.myClub,NET.oppClub,NET.role==='guest'?1:0)}
+  if(NET.on){matchRules={difficulty:'mp',length:NET.len};diff=DIFF.mp;OPP=NET.opp;MINE=NET.mine;setLooks(NET.myClub,NET.oppClub,NET.role==='guest'?1:0,NET.myKit,NET.oppKit)}
   else{matchRules={difficulty:cfg.d,length:cfg.len};diff=DIFF[matchRules.difficulty]||DIFF.normal;
-    if(cfg.mode==='club'){OPP=best5(cfg.vs);setLooks(cfg.club,cfg.vs)}else{OPP=aiSquad(diff.bud,cfg.sq);setLooks(null,null)}}
-  const mine=NET.on?NET.mine:lineup(cfg.sq);
+    if(mode==='club'){MINE=lineup(cfg.sqs[cfg.club]||[])||best5(cfg.club);OPP=best5(cfg.vs);setLooks(cfg.club,cfg.vs,0,cfg.kitMe,cfg.kitVs)}
+    else{MINE=lineup(cfg.sqs.draft||[]);OPP=aiSquad(diff.bud,cfg.sqs.draft||[]);setLooks(null,null)}}
+  const mine=MINE;
   S_STARS=[starsOf(mine),starsOf(OPP)];
   const col=(ids,t)=>`<div><h3 style="color:${TEAM[t].col}">${TEAM[t].name}</h3><p class="vstar" title="${String(S_STARS[t]).replace('.',',')} étoiles sur 5">${starTxt(S_STARS[t])}</p><ol>${ids.map((id,i)=>`<li class="t-${DB[id].t}">${miniFace(id)}<span>${esc(DB[id].n)} <small class="player-role"><span class="rib">${TIER[DB[id].t].n}</span> · ${['G','D','M','M','A'][i]}</small></span></li>`).join('')}</ol></div>`;
   const gap=S_STARS[0]-S_STARS[1],weak=gap<0?0:1;
   $('vs').innerHTML=col(mine,0)+'<span class="v">VS</span>'+col(OPP,1);
+  $('kitNote').hidden=!KIT_NOTE;$('kitNote').textContent=KIT_NOTE;
   $('udog').hidden=Math.abs(gap)<UNDERDOG_GAP;$('udog').textContent=Math.abs(gap)>=UNDERDOG_GAP?`Underdog : ${TEAM[weak].name} ${vb(weak,'part','partent')} avec ${String(Math.abs(gap)).replace('.',',')} étoile${Math.abs(gap)>1?'s':''} de retard.`:'';
   $('squad').hidden=true;$('stadium').hidden=false;S=null;resize();newMatch();running=false;updateMatchAudio();['end','pause','mercy','netov'].forEach(i=>$(i).hidden=true);$('intro').hidden=false;if(NET.on)netIntro();else netIntroOff()}
 function start(){if(NET.role==='guest'||NET.gone)return;ac();$('intro').hidden=true;charge=0;mouse.down=false;newMatch();running=true;if(NET.role==='host')netStartHost();updateMatchAudio()}
 function toSquad(){leaveFull();if(NET.room)netLeave();running=false;hideHome();updateMatchAudio();
   homeView='team';$('squad').dataset.view=homeView;$('squadTitle').textContent='Vestiaire';$('squadNote').hidden=false;if(S)S.paused=false;['end','pause','mercy','intro'].forEach(i=>$(i).hidden=true);$('stadium').hidden=true;$('squad').hidden=false;renderSquad();renderGrid();recTxt()}
-$('play').addEventListener('click',()=>{ac();showIntro()});$('kick').addEventListener('click',start);
+$('play').addEventListener('click',()=>{ac();showIntro('draft')});$('playClub').addEventListener('click',()=>{ac();showIntro('club')});$('kick').addEventListener('click',start);
 $('again').addEventListener('click',()=>{if(NET.role==='guest')return;showIntro()});$('toSquad').addEventListener('click',toSquad);
 $('resume').addEventListener('click',togglePause);
 const bp=$('bPass');bp.addEventListener('pointerdown',e=>{rDown=performance.now();e.preventDefault()});['pointerup','pointercancel'].forEach(t=>bp.addEventListener(t,relP));

@@ -93,6 +93,8 @@ function validSquad(sq,club=null){
 }
 const myProblem=()=>squadProblem(cfg.sq,cfg.mode==='club'?cfg.club:null);
 const myClubId=()=>cfg.mode==='club'?cfg.club:null;
+const myKitId=()=>cfg.mode==='club'&&cfg.kitMe==='away'?'away':'home';
+const kitIn=k=>k==='away'?'away':'home';
 function paintHudTeams(){
   document.querySelectorAll('.sc .row').forEach((row,i)=>{const em=row.querySelector('em'),path=row.querySelector('path');if(em)em.textContent=TEAM[i].name;if(path){path.setAttribute('fill',TEAM[i].col);path.setAttribute('stroke',TEAM[i].dk)}});
 }
@@ -139,16 +141,16 @@ async function mpCreate(){
     catch(e){if(e&&e.code==='id_taken'&&tries<4){code='';for(let i=0;i<4;i++)code+=CODE_ABC[Math.random()*CODE_ABC.length|0];continue}return mpStatus(netErr(e),true)}
   }
   netReset();
-  Object.assign(NET,{room:r,role:'host',code,mine:ln,len:cfg.len,myClub:myClubId(),oppClub:null});
+  Object.assign(NET,{room:r,role:'host',code,mine:ln,len:cfg.len,myClub:myClubId(),oppClub:null,myKit:myKitId(),oppKit:'home'});
   try{await r.emit('open',{v:NET_V})}catch(e){netLeave();return mpStatus(netErr(e),true)}
   r.presence({role:'host',v:NET_V}).catch(()=>{});
   netListen(r,'hello',m=>{
     if(m.sameTab||!m.data||m.data.v!==NET_V)return;
     if(NET.peer&&NET.peer!==m.peer){r.emit('full',{to:m.peer}).catch(()=>{});return}
-    const sq=validSquad(m.data.sq,m.data.club??null);if(!sq)return;NET.oppClub=m.data.club??null;
+    const sq=validSquad(m.data.sq,m.data.club??null);if(!sq)return;NET.oppClub=m.data.club??null;NET.oppKit=kitIn(m.data.kit);
     const fresh=NET.peer!==m.peer;
     NET.peer=m.peer;NET.opp=sq;if(['off','eq','def'].includes(m.data.tac))NET.gtac=m.data.tac;
-    r.emit('welcome',{to:m.peer,sq:NET.mine,club:NET.myClub,len:NET.len,n:NET.match}).catch(()=>{});
+    r.emit('welcome',{to:m.peer,sq:NET.mine,club:NET.myClub,kit:NET.myKit,len:NET.len,n:NET.match}).catch(()=>{});
     if(fresh&&!NET.on){NET.seen={shot:0,pass:0,sl:0,sw:0};NET.on=true;$('mpov').hidden=true;showIntro()}
   });
   netListen(r,'inp',m=>{if(m.peer===NET.peer&&m.data){NET.inp=m.data;NET.lastInp=performance.now()}});
@@ -167,14 +169,14 @@ async function mpJoin(){
   if(!lobby)return mpStatus(window.claude?"Le jeu en ligne n'est pas disponible pour ce compte sur claude.ai.":"Impossible de charger le module en ligne : vérifie ta connexion internet.",true);
   let r;try{r=lobby.kind==='peer'?await lobby.join('sk-'+code.toLowerCase(),'guest'):await lobby.join('sk-'+code.toLowerCase())}catch(e){return mpStatus(netErr(e),true)}
   netReset();
-  Object.assign(NET,{room:r,role:'guest',code,mine:ln,myClub:myClubId(),oppClub:null});
-  const hello={v:NET_V,sq:ln,club:NET.myClub,tac:cfg.tac};
+  Object.assign(NET,{room:r,role:'guest',code,mine:ln,myClub:myClubId(),oppClub:null,myKit:myKitId(),oppKit:'home'});
+  const hello={v:NET_V,sq:ln,club:NET.myClub,kit:NET.myKit,tac:cfg.tac};
   netListen(r,'hello',m=>{if(m.sameTab)NET.me=m.peer});
   netListen(r,'full',m=>{if(m.data&&m.data.to===NET.me&&!NET.on){netLeave();$('mpov').hidden=false;mpStatus('Ce salon a déjà deux joueurs.',true)}});
   netListen(r,'welcome',m=>{
     const d=m.data;if(!d||d.to!==NET.me||NET.on)return;
     const sq=validSquad(d.sq,d.club??null);if(!sq)return;
-    NET.hostPeer=m.peer;NET.opp=sq;NET.oppClub=d.club??null;NET.len=[120,180,300].includes(d.len)?d.len:180;NET.match=Number.isInteger(d.n)?d.n:0;
+    NET.hostPeer=m.peer;NET.opp=sq;NET.oppClub=d.club??null;NET.oppKit=kitIn(d.kit);NET.len=[120,180,300].includes(d.len)?d.len:180;NET.match=Number.isInteger(d.n)?d.n:0;
     NET.on=true;$('mpov').hidden=true;showIntro();
   });
   netListen(r,'start',m=>{if(m.peer===NET.hostPeer&&m.data&&Number.isInteger(m.data.n)&&m.data.n>NET.match)guestStart(m.data.n)});
