@@ -191,6 +191,31 @@ function drawSkills(now){
 
 function pls(p){return S.log.pl[p.k]||(S.log.pl[p.k]={g:0,a:0,sh:0,tk:0,sv:0})}
 function keeperStop(k){const sh=1-k.team;S.log.stops[k.team]++;S.log.onT[sh]++;pls(k).sv++}
+// Petites phrases de fin de match, du point de vue de mon camp (équipe 0).
+function endBadges(r){
+  const L=S.log,[a,c]=S.score,m=a-c,[ms,os]=S_STARS,ev=[...L.scorers].sort((x,y)=>x.min-y.min);
+  let s0=0,s1=0,trailed=0,led=0;for(const g of ev){g.team===0?s0++:s1++;trailed=Math.max(trailed,s1-s0);led=Math.max(led,s0-s1)}
+  const dec=r==='v'?ev.filter(g=>g.team===0)[c]?.min:r==='d'?ev.filter(g=>g.team===1)[a]?.min:null;
+  const under=os-ms>=1,fav=ms-os>=1,out=[];
+  if(r==='v'){
+    if(under)out.push(['⚡',"Exploit d'underdog !"]);
+    if(m>=5)out.push(['🎆','Démonstration !']);else if(m>=3)out.push(['💥','Victoire explosive !']);
+    if(trailed>=2)out.push(['🔄','Remontada !']);else if(trailed>=1)out.push(['🔄','Match retourné !']);
+    if(m===1&&dec>=80)out.push(['⏱️','Au bout du suspense !']);
+    if(c===0)out.push(['🧤',a===1?'Courte mais précieuse':'Cage inviolée']);
+  }else if(r==='n'){
+    if(a===0)out.push(['🔒','Match verrouillé']);else if(a>=3)out.push(['🎉','Festival de buts']);
+    if(trailed>=2)out.push(['🔄','Retour arraché']);else if(led>=2)out.push(['😬','Avance envolée']);
+    if(under)out.push(['🛡️','Le petit a tenu tête']);
+  }else{
+    if(fav)out.push(['🪤',"Piégées par l'underdog"]);
+    if(-m>=3)out.push(['🌧️','Soirée à oublier']);
+    if(led>=1)out.push(['💔','Victoire envolée']);else if(-m===1)out.push([dec>=80?'🗡️':'🤏',dec>=80?'Crucifiées au bout':'Si près…']);
+  }
+  const by=new Map();for(const g of ev)if(g.team===0&&g.how!=='csc')by.set(g.n,(by.get(g.n)||0)+1);
+  for(const[n,k]of by)if(k>=3)out.push(['⚽',`${k>=4?'Quadruplé':'Triplé'} ${/^[aeiouyàâéèêëîïôöûüh]/i.test(n)?"d'":'de '}${n} !`]);
+  return out.slice(0,3);
+}
 function renderEnd(r,record){
   const L=S.log,[a,c]=S.score,tot=(L.poss[0]+L.poss[1])||1,pos=Math.round(L.poss[0]/tot*100);
   const val=p=>{const s=L.pl[p.k]||{};return(s.g||0)*3+(s.a||0)*2+(s.tk||0)*.7+(s.sv||0)*.9+(s.sh||0)*.25};
@@ -204,11 +229,11 @@ function renderEnd(r,record){
   const rows=[['Possession',pos,100-pos,'%'],['Tirs',L.shots[0],L.shots[1]],['Tirs cadrés',L.onT[0],L.onT[1]],['Arrêts',L.stops[0],L.stops[1]],
     ['Tacles réussis',L.slideWin[0]+L.pokeWin[0],L.slideWin[1]+L.pokeWin[1]],['Fautes',(S.foulsBy||[0,0])[0],(S.foulsBy||[0,0])[1]]];
   const bars=rows.map(([l,x,y,u=''])=>{const t2=(x+y)||1;return`<div class="sr"><b>${x}${u}</b><span>${l}</span><b>${y}${u}</b><i><u style="width:${x/t2*100}%;background:${TEAM[0].col}"></u><u style="width:${y/t2*100}%;background:${TEAM[1].col}"></u></i></div>`}).join('');
-  const title={v:'VICTOIRE !',n:'MATCH NUL',d:'DÉFAITE'}[r];
-  const sub=NET.on?{v:'Victoire en ligne, bien joué !',n:'Égalité parfaite, revanche ?',d:'Ton adversaire a été plus réaliste cette fois.'}[r]:{v:`Les Braises s'imposent face à des Vagues de niveau ${matchRules.difficulty}.`,n:'Rien n\'est joué, à la revanche !',d:'Les Vagues ont été plus réalistes cette fois.'}[r];
+  const title={v:'VICTOIRE !',n:'MATCH NUL',d:'DÉFAITE'}[r],badges=endBadges(r);
+  const sub=NET.on?{v:'Victoire en ligne, bien joué !',n:'Égalité parfaite, revanche ?',d:'Ton adversaire a été plus réaliste cette fois.'}[r]:{v:`${TEAM[0].name} s'imposent face ${TEAM[1].name.startsWith('Les ')?'aux '+TEAM[1].name.slice(4):'à '+TEAM[1].name} (niveau ${matchRules.difficulty}).`,n:'Rien n\'est joué, à la revanche !',d:`${TEAM[1].name} ont été plus réalistes cette fois.`}[r];
   const conf=r==='v'&&!RM?Array.from({length:42},(_,i)=>`<span style="left:${(i*37)%100}%;background:${['#ffd23f','#ff5a3c','#3fb6ff','#7ddf5a','#ff8fc0','#b89cf0'][i%6]};animation-delay:${(i%14)*.12}s;animation-duration:${2.4+(i%5)*.35}s"></span>`).join(''):'';
   $('endBody').innerHTML=`<div class="conf" aria-hidden="true">${conf}</div>
-  <div class="eh r-${r}"><h2>${title}</h2><p>${sub}</p></div>
+  <div class="eh r-${r}"><h2>${title}</h2>${badges.length?`<div class="ebadge">${badges.map(([i,t])=>`<span><i aria-hidden="true">${i}</i>${esc(t)}</span>`).join('')}</div>`:''}<p>${sub}</p></div>
   <div class="esc"><div class="et"><h3 style="color:${TEAM[0].col}">${TEAM[0].name}</h3><ul>${scorers(0)}</ul></div><div class="es">${a}<em>–</em>${c}</div><div class="et r"><h3 style="color:${TEAM[1].col}">${TEAM[1].name}</h3><ul>${scorers(1)}</ul></div></div>
   <div class="eb">
     <div class="mvp"><span class="lab">Joueuse du match</span><div class="ph" style="border-color:${TEAM[0].col}"><img alt="" src="${img}"></div><h3>${esc(mvp.n)}</h3><q>${esc(mvp.line)}</q>

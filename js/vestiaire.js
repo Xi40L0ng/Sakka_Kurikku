@@ -9,26 +9,44 @@ function cardHTML(d){const on=cfg.sq.includes(d.id),L=d.gk?GL:SL,tr=TRAIT[d.tr],
   <span class="nmb"><i>${d.gk?'Gardienne':'Joueuse'}</i><span>${esc(d.n)}</span></span>
   <span class="st">${d.st.map((v,i)=>`<span class="sb"><em${i===1&&signature?` title="${signature.label}" style="--shot-accent:linear-gradient(140deg,${signature.edge},#392549)"`:''}>${L[i]}</em><div><strong style="color:${GC[grade(v)]}">${grade(v)}</strong><small>${v*100}</small></div></span>`).join('')}</span>
   <span class="tr">${tr?`<b>${tr[0]}</b>${tr[1]}`:'Pas de capacité spéciale, mais plein de bonne volonté.'}</span>${SKILLS[d.id]?`<span class="skl"><b>${SKILLS[d.id].n}</b>${SKILLS[d.id].d}</span>`:''}<span class="qt">« ${esc(d.line)} »</span></${tag}>`}
-function renderGrid(){const f=cfg.f,list=Object.values(DB).filter(d=>f==='all'||(f==='G'?d.gk:!d.gk&&d.t===f)).sort((a,b)=>cost(b.id)-cost(a.id)||(a.gk-b.gk));
+function renderGrid(){const f=cfg.f,club=cfg.mode==='club',list=(club?CLUB[cfg.club].ids.map(id=>DB[id]):Object.values(DB).filter(d=>f==='all'||(f==='G'?d.gk:!d.gk&&d.t===f))).sort((a,b)=>cost(b.id)-cost(a.id)||(a.gk-b.gk));
   cardPortraitResize.disconnect();
   $('grid').innerHTML=list.map(cardHTML).join('');
   $('grid').querySelectorAll('canvas[data-p]').forEach(canvas => {
     paintP(canvas, canvas.dataset.p);
     cardPortraitResize.observe(canvas);
   });
-  $('fSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===f)))}
+  $('fSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===f)));$('fSeg').hidden=club}
 function renderSquad(){const tot=cfg.sq.reduce((s,id)=>s+cost(id),0),g=cfg.sq.filter(id=>DB[id].gk).length,f=cfg.sq.length-g,ln=lineup(cfg.sq);
   $('bud').textContent=tot;$('budBar').style.width=Math.min(100,tot/BUDGET*100)+'%';$('budget').classList.toggle('over',tot>BUDGET);
   const order=ln||[...cfg.sq.filter(id=>DB[id].gk),...cfg.sq.filter(id=>!DB[id].gk)],lab=ln?['Gardienne','Défenseuse','Milieu','Milieu','Attaquante']:null;
   let html='';for(let i=0;i<5;i++){const id=order[i];html+=id?`<div class="slot full">${miniFace(id)}<div><small>${lab?lab[i]:DB[id].gk?'Gardienne':'Joueuse'} · ${TIER[DB[id].t].n}</small><b>${esc(DB[id].n)}</b></div><button class="x" data-rm="${id}" aria-label="Retirer ${esc(DB[id].n)}">×</button></div>`:`<div class="slot"><small>${i===0&&!g?'Gardienne à choisir':'Place libre'}</small></div>`}
   $('slots').innerHTML=html;
-  const why=g<1?'Choisis une gardienne.':f<4?`Encore ${4-f} joueuse${4-f>1?'s':''} de champ.`:tot>BUDGET?`Budget dépassé de ${tot-BUDGET} point${tot-BUDGET>1?'s':''}.`:'';
+  const why=squadProblem(cfg.sq,cfg.mode==='club'?cfg.club:null);renderMode();
   $('why').textContent=why;$('play').disabled=!!why}
 function toggle(id){const d=DB[id],i=cfg.sq.indexOf(id);
   if(i>=0)cfg.sq.splice(i,1);
   else if(d.gk){cfg.sq=cfg.sq.filter(x=>!DB[x].gk);cfg.sq.push(id)}
   else{const f=cfg.sq.filter(x=>!DB[x].gk);if(f.length>=4){cfg.sq.splice(cfg.sq.indexOf(f[f.length-1]),1)}cfg.sq.push(id)}
-  save();renderSquad();$('grid').querySelectorAll('.pc').forEach(b=>b.setAttribute('aria-pressed',String(cfg.sq.includes(b.dataset.id))))}
+  cfg.sqs[sqKey()]=[...cfg.sq];save();renderSquad();$('grid').querySelectorAll('.pc').forEach(b=>b.setAttribute('aria-pressed',String(cfg.sq.includes(b.dataset.id))))}
+let S_STARS=[0,0];
+// ----- modes : draft libre / équipes -----
+function clubCard(c){const b5=best5(c.id),st=starsOf(b5),on=cfg.club===c.id;
+  return `<button class="clubc" data-club="${c.id}" aria-pressed="${on}" style="--cc:${c.col};--cd:${c.dk}"><span class="cn">${esc(c.name)}</span><span class="ct">${esc(c.tag)}</span>
+  <span class="cs" title="${String(st).replace('.',',')} étoiles (5 meilleures)">${starTxt(st)}</span><span class="cf">${c.ids.map(id=>miniFace(id)).join('')}</span></button>`}
+function renderMode(){
+  const club=cfg.mode==='club';
+  $('mSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===cfg.mode)));
+  $('budget').hidden=club;$('starbox').hidden=!club;$('clubs').hidden=!club;$('vsSeg').hidden=!club;
+  $('squadNote').textContent=club?`Choisis ton équipe, puis tes 5 titulaires dans son effectif : une gardienne et quatre joueuses. Pas de budget, la force de l'équipe fait le reste.`:'Une gardienne et quatre joueuses de champ. Les postes se placent tout seuls : la meilleure tacleuse en défense, la meilleure frappeuse en pointe.';
+  if(club){const ln=lineup(cfg.sq);$('starNow').textContent=ln?starTxt(starsOf(ln)):'—';
+    $('clubs').innerHTML=CLUBS.map(clubCard).join('');
+    $('vsSeg').innerHTML='<span>Équipe adverse</span>'+CLUBS.map(c=>`<button data-v="${c.id}" aria-pressed="${cfg.vs===c.id}">${esc(c.name)} ${starTxt(starsOf(best5(c.id)))}</button>`).join('')}
+}
+function switchSquad(fn){cfg.sqs[sqKey()]=[...cfg.sq];fn();cfg.sq=[...(cfg.sqs[sqKey()]||[])];save();renderGrid();renderSquad()}
+$('mSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b&&b.dataset.m!==cfg.mode)switchSquad(()=>cfg.mode=b.dataset.m)});
+$('clubs').addEventListener('click',e=>{const b=e.target.closest('[data-club]');if(b&&b.dataset.club!==cfg.club)switchSquad(()=>cfg.club=b.dataset.club)});
+$('vsSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b){cfg.vs=b.dataset.v;save();renderMode()}});
 $('grid').addEventListener('click',e=>{const b=e.target.closest('button.pc');if(b)toggle(b.dataset.id)});
 $('slots').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b)toggle(b.dataset.rm)});
 $('fSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg.f=b.dataset.f;save();renderGrid()});
@@ -40,11 +58,15 @@ function recTxt(){const r=cfg.rec,t=`Ton bilan sur ce navigateur : ${r.v} victoi
 function showIntro(){
   if(NET.gone)return netGone(NET.goneMsg);
   hideHome();
-  if(NET.on){matchRules={difficulty:'mp',length:NET.len};diff=DIFF.mp;OPP=NET.opp}
-  else{matchRules={difficulty:cfg.d,length:cfg.len};diff=DIFF[matchRules.difficulty]||DIFF.normal;OPP=aiSquad(diff.bud,cfg.sq)}
+  if(NET.on){matchRules={difficulty:'mp',length:NET.len};diff=DIFF.mp;OPP=NET.opp;setLooks(NET.myClub,NET.oppClub,NET.role==='guest'?1:0)}
+  else{matchRules={difficulty:cfg.d,length:cfg.len};diff=DIFF[matchRules.difficulty]||DIFF.normal;
+    if(cfg.mode==='club'){OPP=best5(cfg.vs);setLooks(cfg.club,cfg.vs)}else{OPP=aiSquad(diff.bud,cfg.sq);setLooks(null,null)}}
   const mine=NET.on?NET.mine:lineup(cfg.sq);
-  const col=(ids,t)=>`<div><h3 style="color:${TEAM[t].col}">${TEAM[t].name}</h3><ol>${ids.map((id,i)=>`<li class="t-${DB[id].t}">${miniFace(id)}<span>${esc(DB[id].n)} <small class="player-role"><span class="rib">${TIER[DB[id].t].n}</span> · ${['G','D','M','M','A'][i]}</small></span></li>`).join('')}</ol></div>`;
+  S_STARS=[starsOf(mine),starsOf(OPP)];
+  const col=(ids,t)=>`<div><h3 style="color:${TEAM[t].col}">${TEAM[t].name}</h3><p class="vstar" title="${String(S_STARS[t]).replace('.',',')} étoiles sur 5">${starTxt(S_STARS[t])}</p><ol>${ids.map((id,i)=>`<li class="t-${DB[id].t}">${miniFace(id)}<span>${esc(DB[id].n)} <small class="player-role"><span class="rib">${TIER[DB[id].t].n}</span> · ${['G','D','M','M','A'][i]}</small></span></li>`).join('')}</ol></div>`;
+  const gap=S_STARS[0]-S_STARS[1],weak=gap<0?0:1;
   $('vs').innerHTML=col(mine,0)+'<span class="v">VS</span>'+col(OPP,1);
+  $('udog').hidden=Math.abs(gap)<1;$('udog').textContent=Math.abs(gap)>=1?`Underdog : ${TEAM[weak].name} partent avec ${String(Math.abs(gap)).replace('.',',')} étoile${Math.abs(gap)>1?'s':''} de retard.`:'';
   $('squad').hidden=true;$('stadium').hidden=false;S=null;resize();newMatch();running=false;updateMatchAudio();['end','pause','mercy','netov'].forEach(i=>$(i).hidden=true);$('intro').hidden=false;if(NET.on)netIntro();else netIntroOff()}
 function start(){if(NET.role==='guest'||NET.gone)return;ac();$('intro').hidden=true;charge=0;mouse.down=false;newMatch();running=true;if(NET.role==='host')netStartHost();updateMatchAudio()}
 function toSquad(){leaveFull();if(NET.room)netLeave();running=false;hideHome();updateMatchAudio();

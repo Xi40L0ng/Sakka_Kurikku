@@ -4,13 +4,18 @@ Jeu de foot dans le navigateur, inspiré de Click & Shoot : on contrôle son éq
 
 Jouer : la page GitHub Pages de ce dépôt.
 
+## Modes de jeu
+
+- **Draft libre** : 5 joueuses au choix, 14 points de budget.
+- **Équipes** : on choisit une équipe (`CLUBS` dans `js/donnees.js`) puis 5 titulaires dans son effectif, sans budget. Les étoiles = rareté moyenne des 5 meilleures (N 1, R 2, SR 4, SSR 5). Pour ajouter une équipe, il suffit d'ajouter une entrée à `CLUBS` (avec au moins une gardienne).
+
 ## Organisation
 
 ```
 index.html          la page (écrans, boutons)
 css/style.css       tout le style
 js/                 le code, chargé dans cet ordre :
-  donnees.js          constantes, joueuses, difficultés
+  donnees.js          constantes, joueuses, difficultés, équipes du mode « Équipes » (CLUBS)
   en-ligne-etat.js    état partagé du mode en ligne (miroir du terrain pour l'invité)
   equipes.js          composition, création du match, coup d'envoi
   ia.js               IA et plans collectifs

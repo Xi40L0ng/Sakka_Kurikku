@@ -15,7 +15,8 @@ const DIFF={
     pressRange:Infinity,sprintRest:.77,sprintLength:1,pressSprint:true,
     shotPower:1,shotRange:1,err:.22,signature:true,anticipation:1,save:1}
 };
-const TEAM=[{name:'Les Braises',col:'#ff5a3c',dk:'#9e2a14'},{name:'Les Vagues',col:'#3fb6ff',dk:'#135f96'}];
+const LOOK_DEFAULT=[{name:'Les Braises',col:'#ff5a3c',dk:'#9e2a14'},{name:'Les Vagues',col:'#3fb6ff',dk:'#135f96'}];
+const TEAM=[{...LOOK_DEFAULT[0]},{...LOOK_DEFAULT[1]}];
 const TIER={L:{n:'SSR',c:5},O:{n:'SR',c:4},A:{n:'R',c:2},B:{n:'N',c:1}};
 const TRAIT={chef:["Cheffe d'orchestre","bonus des une-deux doublés"],magie:['Toucher magique','fenêtre de une touche plus large, passes directes plus vives'],
   canon:['Frappe lointaine','tirs de loin bien plus précis'],volee:['Renarde des surfaces','reprises en une touche bien plus puissantes'],
@@ -50,7 +51,7 @@ const FIELD=[
 const KEEP=[
  ['shi','Shizuku Rempart','L',10,9,8,'#ffe3d3','long','#d8dcef','#4a6ad8','ribbon','#3a5bd8','',1,'Rien ne passera.','chat'],
  ['oce','Océane Filet','O',9,9,7,'#f1c3a2','pony','#2a4a8a','#40b0c0','band','#ffd23f','',16,'Mes cages, mes règles !','sortie'],
- ['rei','Rei Gantelet','O',9,7,9,'#f9d4bf','bob','#1d1d2a','#d8304a','clip','#ffffff','',30,'Contre-attaque, vite !','relance'],
+ ['rei','Rei Gaufrette','O',9,7,9,'#f9d4bf','bob','#1d1d2a','#d8304a','clip','#ffffff','',30,'Contre-attaque, vite !','relance'],
  ['mar','Margot Chaton','A',8,6,6,'#ffe3d3','twin','#ff9a4a','#3a9a5a','ribbon','#ffffff','',12,'Miaou… arrêté !','chat'],
  ['yuk','Yuki Flocon','A',8,7,6,'#ffe3d3','bob','#f4f6ff','#6a9ad8','star','#7fd3ff','',23,'Glacial, non ?','sortie'],
  ['lea','Léa Passoire','B',4,5,5,'#f9d4bf','buns','#8a5a3a','#5a8ad8','none','#000','',13,'Oups… pardon !','none'],
@@ -59,10 +60,19 @@ const DB={};
 FIELD.forEach(a=>DB[a[0]]={id:a[0],n:a[1],t:a[2],st:a.slice(3,9),sk:a[9],hs:a[10],hc:a[11],ey:a[12],acc:a[13],ac:a[14],str:a[15],num:a[16],line:a[17],tr:a[18],gk:false});
 KEEP.forEach(a=>DB[a[0]]={id:a[0],n:a[1],t:a[2],st:a.slice(3,6),sk:a[6],hs:a[7],hc:a[8],ey:a[9],acc:a[10],ac:a[11],str:a[12],num:a[13],line:a[14],tr:a[15],gk:true});
 const cost=id=>TIER[DB[id].t].c;
+// Équipes toutes faites (mode « Équipes ») : on choisit 5 titulaires dans l'effectif, sans budget.
+const CLUBS=[
+  {id:'orages',name:'Les Orages',tag:'Côté météo',col:'#ffc21a',dk:'#a87800',gk:'#3a4166',gkd:'#1f2440',ids:['yun','sor','mae','lou','aka','mik','yuk']},
+  {id:'gourmandes',name:'Les Gourmandes',tag:'Côté gourmand et jardin',col:'#ff6fae',dk:'#b03a72',gk:'#5fc24a',gkd:'#2f7a22',ids:['chl','ros','han','ine','zoe','jad','pau','rei']}];
+const CLUB=Object.fromEntries(CLUBS.map(c=>[c.id,c]));
 
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const cfg={d:'normal',len:180,tac:'eq',f:'all',sq:[],rec:{v:0,n:0,d:0},bestStyle:0,sound:true};
+const cfg={mode:'draft',club:'orages',vs:'gourmandes',sqs:{},d:'normal',len:180,tac:'eq',f:'all',sq:[],rec:{v:0,n:0,d:0},bestStyle:0,sound:true};
 try{const s=JSON.parse(localStorage.getItem('clic-frappe3')||'{}');for(const k in cfg)if(s[k]!=null)cfg[k]=s[k];cfg.sq=cfg.sq.filter(id=>DB[id])}catch(e){}
+if(!CLUB[cfg.club])cfg.club=CLUBS[0].id;if(!CLUB[cfg.vs])cfg.vs=CLUBS[1].id;if(cfg.mode!=='club')cfg.mode='draft';
+if(!cfg.sqs||typeof cfg.sqs!=='object')cfg.sqs={};if(!Array.isArray(cfg.sqs.draft))cfg.sqs.draft=cfg.mode==='draft'?[...cfg.sq]:[];
+for(const k in cfg.sqs)cfg.sqs[k]=Array.isArray(cfg.sqs[k])?cfg.sqs[k].filter(id=>DB[id]&&(k==='draft'||CLUB[k]?.ids.includes(id))):[];
+if(cfg.mode==='club')cfg.sq=[...(cfg.sqs[cfg.club]||[])];
 const save=()=>{try{localStorage.setItem('clic-frappe3',JSON.stringify(cfg))}catch(e){}};
 let diff=DIFF[cfg.d]||DIFF.normal,S=null,scale=1,dpr=1,last=0,running=false,AC=null,mix=null,muted=!cfg.sound,lastClk='',OPP=[];
 const keys={},mouse={x:W*.75,y:H/2,down:false};

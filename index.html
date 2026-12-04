@@ -32,11 +32,15 @@
 <section class="squad" id="squad" aria-labelledby="squadTitle" hidden><div class="pan">
   <div class="sqTop">
     <div><h2 id="squadTitle" tabindex="-1">Vestiaire</h2><p id="squadNote">Une gardienne et quatre joueuses de champ. Les postes se placent tout seuls : la meilleure tacleuse en défense, la meilleure frappeuse en pointe.</p></div>
+    <div class="budget starbox" id="starbox" hidden><div class="lb">Force de tes titulaires</div><b id="starNow">—</b></div>
     <div class="budget" id="budget"><div class="lb">Budget <b id="bud">0</b><span>/ 14 points</span></div><i><u id="budBar"></u></i></div>
   </div>
+  <div class="seg" id="mSeg" style="margin-bottom:12px"><span>Mode de jeu</span><button data-m="draft">Draft libre</button><button data-m="club">Équipes</button></div>
+  <div class="clubs" id="clubs" hidden></div>
   <div class="slots" id="slots"></div>
   <div class="opts">
     <div class="seg" id="dSeg"><span>Adversaire</span><button data-d="facile">Facile</button><button data-d="normal">Normal</button><button data-d="pro">Pro</button></div>
+    <div class="seg" id="vsSeg" hidden></div>
     <div class="seg" id="lSeg"><span>Durée</span><button data-l="120">2 min</button><button data-l="180">3 min</button><button data-l="300">5 min</button></div>
     <div><button class="go" id="play">Au match</button><button class="ghost mpbtn" id="mpOpen" type="button">En ligne</button><div class="why" id="why"></div></div>
   </div>
@@ -61,7 +65,7 @@
   <div class="house">
     <div id="wrap">
       <canvas id="c" aria-label="Terrain de foot jouable"></canvas>
-      <div class="ov" id="intro" hidden><div class="card"><h2 id="introTitle">Ce soir au stade</h2><div class="vs" id="vs"></div><p class="thint">Pouce gauche n'importe où à gauche : déplacer (à fond = sprint). À droite : Tir, Passe, Tacle. Tir vise le but, Passe la coéquipière entourée.</p><button class="go" id="kick">Coup d'envoi</button><p class="mpw" id="introWait" hidden>L'hôte va donner le coup d'envoi…</p></div></div>
+      <div class="ov" id="intro" hidden><div class="card"><h2 id="introTitle">Ce soir au stade</h2><div class="vs" id="vs"></div><p class="udog" id="udog" hidden></p><p class="thint">Pouce gauche n'importe où à gauche : déplacer (à fond = sprint). À droite : Tir, Passe, Tacle. Tir vise le but, Passe la coéquipière entourée.</p><button class="go" id="kick">Coup d'envoi</button><p class="mpw" id="introWait" hidden>L'hôte va donner le coup d'envoi…</p></div></div>
       <div class="ov" id="netov" hidden><div class="card"><h2>En ligne</h2><p id="netP"></p><button class="go" id="netBack" type="button">Retour au vestiaire</button></div></div>
       <div class="ov" id="end" hidden><div class="card endc"><div id="endBody"></div>
         <div class="ebtn"><button class="go" id="again">Rejouer</button><button class="ghost" id="toSquad">Vestiaire</button></div><div class="rec" id="rec2"></div></div></div>

@@ -242,3 +242,21 @@ html.tm.tplay .tpad{display:block}
   html.tm .rot div{display:grid;gap:8px}html.tm .rot b{font-size:64px;line-height:1}html.tm .rot strong{font-size:22px}html.tm .rot span{color:var(--mut)}}
 html.tm #wrap:has(> .ov:not([hidden])) ~ .hud{display:none}
 html.tm .ov .card{zoom:.74}
+
+/* ----- mode Équipes ----- */
+.clubs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:14px}
+.clubc{display:grid;gap:4px;text-align:left;padding:12px 14px;border-radius:18px;border:3px solid #fff;background:linear-gradient(135deg,var(--cc),var(--cd));color:#fff;
+  font-family:inherit;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.18);opacity:.72;transition:opacity .15s,transform .15s}
+.clubc[aria-pressed=true]{opacity:1;transform:translateY(-2px);box-shadow:0 0 0 3px var(--cc),0 5px 0 rgba(0,0,0,.2)}
+.clubc .cn{font:800 22px "M PLUS Rounded 1c",sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.clubc .ct{font-size:13px;font-weight:700;opacity:.9}
+.clubc .cs{font-size:20px;letter-spacing:2px;color:#fff6c2;text-shadow:0 1px 0 rgba(0,0,0,.35)}
+.clubc .cf{display:flex;gap:4px;flex-wrap:wrap}
+.clubc .cf img{width:34px;height:34px;border-radius:50%;background:#fff;border:2px solid rgba(255,255,255,.85)}
+.starbox{display:grid;gap:2px}.starbox b{font-size:26px;letter-spacing:3px;color:#e0a400}
+.vs .vstar{margin:-4px 0 6px!important;font-size:20px;letter-spacing:2px;color:#ffd23f!important}
+#udog{margin:4px 0 10px!important;padding:6px 14px;border-radius:99px;background:rgba(255,210,63,.18);color:#ffd23f!important;font-weight:800;display:inline-block}
+#udog[hidden]{display:none}
+.ebadge{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:6px 0 4px}
+.ebadge span{display:inline-flex;gap:6px;align-items:center;padding:6px 14px;border-radius:99px;background:linear-gradient(#ffe27a,#ffc21a);color:#3a2600;font-weight:800;font-size:16px;box-shadow:0 2px 0 #b08000}
+.ebadge i{font-style:normal}

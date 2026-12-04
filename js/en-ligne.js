@@ -83,27 +83,27 @@ async function netLobby(){
   NET.lobby=await loadPeerLib()?peerLobby():null;
   return NET.lobby;
 }
-function validSquad(sq){
+// Une composition reçue est valable en draft (budget) ou dans l'effectif de l'équipe annoncée.
+function validSquad(sq,club=null){
   if(!Array.isArray(sq)||sq.length!==5||!sq.every(id=>typeof id==='string'&&Object.prototype.hasOwnProperty.call(DB,id)))return null;
   if(new Set(sq).size!==5||sq.filter(id=>DB[id].gk).length!==1)return null;
-  if(sq.reduce((s,id)=>s+cost(id),0)>BUDGET)return null;
+  if(club!=null&&!(typeof club==='string'&&CLUB.hasOwnProperty(club)))return null;
+  if(squadProblem(sq,club))return null;
   const ln=lineup(sq);return ln&&ln.join()===sq.join()?ln:null;
 }
+const myProblem=()=>squadProblem(cfg.sq,cfg.mode==='club'?cfg.club:null);
+const myClubId=()=>cfg.mode==='club'?cfg.club:null;
 function paintHudTeams(){
   document.querySelectorAll('.sc .row').forEach((row,i)=>{const em=row.querySelector('em'),path=row.querySelector('path');if(em)em.textContent=TEAM[i].name;if(path){path.setAttribute('fill',TEAM[i].col);path.setAttribute('stroke',TEAM[i].dk)}});
 }
-function swapTeams(guest){
-  const isSwapped=TEAM[0].name==='Les Vagues';
-  if(guest!==isSwapped){const t=TEAM[0];TEAM[0]=TEAM[1];TEAM[1]=t;for(const k in PC)delete PC[k]}
-  paintHudTeams();
-}
+
 function netReset(){
   for(const u of NET.unsub)try{u()}catch(e){}
   for(const t of NET.timers)clearInterval(t);
   Object.assign(NET,{gone:false,goneMsg:'',on:false,role:null,room:null,code:'',peer:null,me:null,hostPeer:null,mine:null,opp:null,inp:null,pendingSw:false,rec:false,evs:[],snaps:[],off:null,started:false,unsub:[],timers:[],endData:null,shot:null,pass:null});
   NET.seen={shot:0,pass:0,sl:0,sw:0};
   $('netov').hidden=true;
-  swapTeams(false);netIntroOff();
+  setLooks(null,null);netIntroOff();
 }
 function netLeave(){
   const r=NET.room;
@@ -122,14 +122,13 @@ function netListen(r,topic,fn){NET.unsub.push(r.on(topic,m=>{try{fn(m)}catch(e){
 function openMp(){
   if(NET.room){mpStatus('');return}
   $('mpChoose').hidden=false;$('mpWait').hidden=true;mpStatus('');
-  const ln=lineup(cfg.sq),tot=cfg.sq.reduce((s,id)=>s+cost(id),0);
   $('mpov').hidden=false;
-  if(!ln||tot>BUDGET)mpStatus("Compose d'abord une équipe valide dans le vestiaire : une gardienne, quatre joueuses, 14 points maximum.",true);
+  const pb=myProblem();if(pb)mpStatus("Compose d'abord une équipe valide dans le vestiaire : "+pb,true);
   setTimeout(()=>$('mpCode').focus(),30);
 }
 function closeMp(){if(NET.room&&!NET.on)netLeave();$('mpov').hidden=true}
 async function mpCreate(){
-  const ln=lineup(cfg.sq);if(!ln||cfg.sq.reduce((s,id)=>s+cost(id),0)>BUDGET)return mpStatus("Équipe incomplète ou budget dépassé.",true);
+  const pb=myProblem();if(pb)return mpStatus(pb,true);const ln=lineup(cfg.sq);
   mpStatus('Connexion…');
   const lobby=await netLobby();
   if(!lobby)return mpStatus(window.claude?"Le jeu en ligne n'est pas disponible pour ce compte sur claude.ai.":"Impossible de charger le module en ligne : vérifie ta connexion internet.",true);
@@ -140,16 +139,16 @@ async function mpCreate(){
     catch(e){if(e&&e.code==='id_taken'&&tries<4){code='';for(let i=0;i<4;i++)code+=CODE_ABC[Math.random()*CODE_ABC.length|0];continue}return mpStatus(netErr(e),true)}
   }
   netReset();
-  Object.assign(NET,{room:r,role:'host',code,mine:ln,len:cfg.len});
+  Object.assign(NET,{room:r,role:'host',code,mine:ln,len:cfg.len,myClub:myClubId(),oppClub:null});
   try{await r.emit('open',{v:NET_V})}catch(e){netLeave();return mpStatus(netErr(e),true)}
   r.presence({role:'host',v:NET_V}).catch(()=>{});
   netListen(r,'hello',m=>{
     if(m.sameTab||!m.data||m.data.v!==NET_V)return;
     if(NET.peer&&NET.peer!==m.peer){r.emit('full',{to:m.peer}).catch(()=>{});return}
-    const sq=validSquad(m.data.sq);if(!sq)return;
+    const sq=validSquad(m.data.sq,m.data.club??null);if(!sq)return;NET.oppClub=m.data.club??null;
     const fresh=NET.peer!==m.peer;
     NET.peer=m.peer;NET.opp=sq;if(['off','eq','def'].includes(m.data.tac))NET.gtac=m.data.tac;
-    r.emit('welcome',{to:m.peer,sq:NET.mine,len:NET.len,n:NET.match}).catch(()=>{});
+    r.emit('welcome',{to:m.peer,sq:NET.mine,club:NET.myClub,len:NET.len,n:NET.match}).catch(()=>{});
     if(fresh&&!NET.on){NET.seen={shot:0,pass:0,sl:0,sw:0};NET.on=true;$('mpov').hidden=true;showIntro()}
   });
   netListen(r,'inp',m=>{if(m.peer===NET.peer&&m.data){NET.inp=m.data;NET.lastInp=performance.now()}});
@@ -162,21 +161,21 @@ async function mpCreate(){
 async function mpJoin(){
   const code=$('mpCode').value.trim().toUpperCase();
   if(!/^[A-Z]{4}$/.test(code))return mpStatus('Le code fait 4 lettres.',true);
-  const ln=lineup(cfg.sq);if(!ln||cfg.sq.reduce((s,id)=>s+cost(id),0)>BUDGET)return mpStatus("Équipe incomplète ou budget dépassé.",true);
+  const pb=myProblem();if(pb)return mpStatus(pb,true);const ln=lineup(cfg.sq);
   mpStatus('Connexion…');
   const lobby=await netLobby();
   if(!lobby)return mpStatus(window.claude?"Le jeu en ligne n'est pas disponible pour ce compte sur claude.ai.":"Impossible de charger le module en ligne : vérifie ta connexion internet.",true);
   let r;try{r=lobby.kind==='peer'?await lobby.join('sk-'+code.toLowerCase(),'guest'):await lobby.join('sk-'+code.toLowerCase())}catch(e){return mpStatus(netErr(e),true)}
   netReset();
-  Object.assign(NET,{room:r,role:'guest',code,mine:ln});
-  const hello={v:NET_V,sq:ln,tac:cfg.tac};
+  Object.assign(NET,{room:r,role:'guest',code,mine:ln,myClub:myClubId(),oppClub:null});
+  const hello={v:NET_V,sq:ln,club:NET.myClub,tac:cfg.tac};
   netListen(r,'hello',m=>{if(m.sameTab)NET.me=m.peer});
   netListen(r,'full',m=>{if(m.data&&m.data.to===NET.me&&!NET.on){netLeave();$('mpov').hidden=false;mpStatus('Ce salon a déjà deux joueurs.',true)}});
   netListen(r,'welcome',m=>{
     const d=m.data;if(!d||d.to!==NET.me||NET.on)return;
-    const sq=validSquad(d.sq);if(!sq)return;
-    NET.hostPeer=m.peer;NET.opp=sq;NET.len=[120,180,300].includes(d.len)?d.len:180;NET.match=Number.isInteger(d.n)?d.n:0;
-    NET.on=true;swapTeams(true);$('mpov').hidden=true;showIntro();
+    const sq=validSquad(d.sq,d.club??null);if(!sq)return;
+    NET.hostPeer=m.peer;NET.opp=sq;NET.oppClub=d.club??null;NET.len=[120,180,300].includes(d.len)?d.len:180;NET.match=Number.isInteger(d.n)?d.n:0;
+    NET.on=true;$('mpov').hidden=true;showIntro();
   });
   netListen(r,'start',m=>{if(m.peer===NET.hostPeer&&m.data&&Number.isInteger(m.data.n)&&m.data.n>NET.match)guestStart(m.data.n)});
   netListen(r,'snap',m=>{if(m.peer!==NET.hostPeer||!m.data)return;const d=m.data;

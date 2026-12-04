@@ -7,6 +7,33 @@ function aiSquad(bud,excl){const G=KEEP.map(a=>a[0]).filter(i=>!excl.includes(i)
   // A low budget can leave very few valid draws once the user's card choices are excluded.
   return lineup(best||[G.sort((a,b)=>cost(a)-cost(b))[0],...F.sort((a,b)=>cost(a)-cost(b)).slice(0,4)])}
 
+// ---------- équipes, étoiles, couleurs ----------
+const sqKey=()=>cfg.mode==='club'?cfg.club:'draft';
+const statSum=id=>DB[id].st.reduce((a,b)=>a+b,0);
+const byValue=(a,b)=>cost(b)-cost(a)||statSum(b)-statSum(a);
+// Les 5 meilleures d'un effectif : la meilleure gardienne et les 4 meilleures joueuses de champ.
+function best5(club){const ids=CLUB[club].ids,g=ids.filter(id=>DB[id].gk).sort(byValue),f=ids.filter(id=>!DB[id].gk).sort(byValue);return lineup([g[0],...f.slice(0,4)])}
+// Étoiles = rareté moyenne des 5 titulaires (N 1, R 2, SR 4, SSR 5), à la demi-étoile près.
+const starsOf=ids=>Math.round(ids.reduce((s,id)=>s+cost(id),0)/5*2)/2;
+const starTxt=v=>'★'.repeat(Math.floor(v))+(v%1?'½':'');
+const clubOfSquad=sq=>CLUBS.find(c=>sq.every(id=>c.ids.includes(id)))||null;
+// Problème d'une composition pour un mode donné ('' si elle est valable).
+function squadProblem(sq,club){
+  const g=sq.filter(id=>DB[id].gk).length,f=sq.length-g,tot=sq.reduce((s,id)=>s+cost(id),0);
+  if(g<1)return'Choisis une gardienne.';
+  if(f<4)return`Encore ${4-f} joueuse${4-f>1?'s':''} de champ.`;
+  if(club){if(!sq.every(id=>CLUB[club].ids.includes(id)))return'Joueuse hors effectif.';return''}
+  return tot>BUDGET?`Budget dépassé de ${tot-BUDGET} point${tot-BUDGET>1?'s':''}.`:'';
+}
+const lookOf=(club,side)=>club&&CLUB[club]?{name:CLUB[club].name,col:CLUB[club].col,dk:CLUB[club].dk,gk:CLUB[club].gk,gkd:CLUB[club].gkd}:{...LOOK_DEFAULT[side]};
+// Couleurs du match : TEAM[0] = mon camp. Même équipe des deux côtés : on garde rouge et bleu pour les distinguer.
+function setLooks(myClub,oppClub,mySide=0){
+  const same=myClub&&myClub===oppClub;
+  TEAM[0]=same?{...LOOK_DEFAULT[mySide]}:lookOf(myClub,mySide);TEAM[1]=same?{...LOOK_DEFAULT[1-mySide]}:lookOf(oppClub,1-mySide);
+  for(const k in PC)delete PC[k];
+  if(typeof paintHudTeams==='function')paintHudTeams();
+}
+
 // ---------- players ----------
 const POS=[[22,.5],[.19,.5],[.31,.24],[.31,.76],[.42,.56]],ROLE=['gk','def','mid','mid','fwd'],RN={gk:'Gardien',def:'Défenseur',mid:'Milieu',fwd:'Attaquant'};
 function mk(t,i,id){const d=DB[id],hx0=i?W*POS[i][0]:POS[i][0],x=t?W-hx0:hx0,y=H*POS[i][1];

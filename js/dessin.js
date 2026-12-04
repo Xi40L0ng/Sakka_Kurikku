@@ -34,7 +34,7 @@ function hair(p){const dot=(x,y,r)=>{cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
   if(p.str){cx.fillStyle=p.str;cx.fillRect(-2,-.9,5,1.8)}
   if(p.acc&&p.acc!=='none'){cx.fillStyle=p.ac;dot(-1.4,3.9,1.5)}}
 function drawChar(p){
-  const T=TEAM[p.team],rt=NET.role==='guest'?1-p.team:p.team,gk=gkp(p),jer=gk?(rt?'#ffd23f':'#9b5cff'):T.col,jdk=gk?(rt?'#a8860f':'#5b2fb0'):T.dk,sho=rt?'#0d2a44':'#f4f4f4';
+  const T=TEAM[p.team],rt=NET.role==='guest'?1-p.team:p.team,gk=gkp(p),jer=gk?(T.gk||(rt?'#ffd23f':'#9b5cff')):T.col,jdk=gk?(T.gkd||(rt?'#a8860f':'#5b2fb0')):T.dk,sho=rt?'#0d2a44':'#f4f4f4';
   const sp=Math.hypot(p.vx,p.vy),run=Math.min(1,sp/110),sw=RM?0:Math.sin(p.ph)*run,a=Math.atan2(p.fy,p.fx);
   cx.fillStyle='rgba(0,0,0,.24)';cx.beginPath();cx.ellipse(2.5,3.5,8.5,6.5,a,0,7);cx.fill();
   cx.save();cx.rotate(a);cx.lineCap='round';
