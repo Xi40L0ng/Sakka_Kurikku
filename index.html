@@ -61,7 +61,7 @@
   <div class="house">
     <div id="wrap">
       <canvas id="c" aria-label="Terrain de foot jouable"></canvas>
-      <div class="ov" id="intro" hidden><div class="card"><h2 id="introTitle">Ce soir au stade</h2><div class="vs" id="vs"></div><button class="go" id="kick">Coup d'envoi</button><p class="mpw" id="introWait" hidden>L'hôte va donner le coup d'envoi…</p></div></div>
+      <div class="ov" id="intro" hidden><div class="card"><h2 id="introTitle">Ce soir au stade</h2><div class="vs" id="vs"></div><p class="thint">Pouce gauche n'importe où à gauche : déplacer (à fond = sprint). À droite : Tir, Passe, Tacle. Tir vise le but, Passe la coéquipière entourée.</p><button class="go" id="kick">Coup d'envoi</button><p class="mpw" id="introWait" hidden>L'hôte va donner le coup d'envoi…</p></div></div>
       <div class="ov" id="netov" hidden><div class="card"><h2>En ligne</h2><p id="netP"></p><button class="go" id="netBack" type="button">Retour au vestiaire</button></div></div>
       <div class="ov" id="end" hidden><div class="card endc"><div id="endBody"></div>
         <div class="ebtn"><button class="go" id="again">Rejouer</button><button class="ghost" id="toSquad">Vestiaire</button></div><div class="rec" id="rec2"></div></div></div>
@@ -77,6 +77,12 @@
       <button class="tac" id="tac" title="Changer la tactique de ton équipe"><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" rx="3" fill="#2e8a1c"/><g fill="#ff5a3c" id="tacDots"></g></svg><span id="tacN">Équilibrée</span></button>
       <div class="ctl"><button id="hP" aria-label="Pause">❚❚</button><button id="hS" aria-label="Couper le son">♪</button><button id="hQ">Quitter</button></div>
     </div>
+    <div class="tpad" id="tpad" aria-hidden="true">
+      <div class="tzone" id="tZone"></div><i class="tbase" id="tBase"></i><i class="tknob" id="tKnob"></i>
+      <button class="tb tsw" id="tSw" tabindex="-1">Changer</button><button class="tb tsl" id="tSlide" tabindex="-1">Tacle</button>
+      <button class="tb tpa" id="tPass" tabindex="-1">Passe</button><button class="tb tsh" id="tShot" tabindex="-1">Tir</button>
+    </div>
+    <div class="rot" id="rot"><div><b>↻</b><strong>Tourne ton téléphone</strong><span>Le match se joue à l'horizontale.</span></div></div>
     <div class="pads"><button id="bShot">Tir</button><button id="bPass">Passe</button><button id="bSpr">Sprint</button><button id="bSwitch">Changer</button></div>
   </div>
 </main>
@@ -109,5 +115,6 @@
 <script src="js/portraits.js"></script>
 <script src="js/vestiaire.js"></script>
 <script src="js/en-ligne.js"></script>
+<script src="js/tactile.js"></script>
 </body>
 </html>

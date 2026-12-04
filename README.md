@@ -21,6 +21,7 @@ js/                 le code, chargé dans cet ordre :
   portraits.js        portraits et cut-ins
   vestiaire.js        vestiaire, intro, arrivée du coach
   en-ligne.js         salons, flux du match, PeerJS hors claude.ai
+  tactile.js          téléphone : plein écran paysage, joystick, boutons, visée assistée
 img/                portraits, visages, intro, animation du coach
 audio/              musiques du menu et du match
 ```

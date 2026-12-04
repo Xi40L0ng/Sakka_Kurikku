@@ -46,7 +46,7 @@ function showIntro(){
   $('vs').innerHTML=col(mine,0)+'<span class="v">VS</span>'+col(OPP,1);
   $('squad').hidden=true;$('stadium').hidden=false;S=null;resize();newMatch();running=false;updateMatchAudio();['end','pause','mercy','netov'].forEach(i=>$(i).hidden=true);$('intro').hidden=false;if(NET.on)netIntro();else netIntroOff()}
 function start(){if(NET.role==='guest')return;ac();$('intro').hidden=true;charge=0;mouse.down=false;newMatch();running=true;if(NET.role==='host')netStartHost();updateMatchAudio()}
-function toSquad(){if(NET.room)netLeave();running=false;hideHome();updateMatchAudio();
+function toSquad(){leaveFull();if(NET.room)netLeave();running=false;hideHome();updateMatchAudio();
   homeView='team';$('squad').dataset.view=homeView;$('squadTitle').textContent='Vestiaire';$('squadNote').hidden=false;if(S)S.paused=false;['end','pause','mercy','intro'].forEach(i=>$(i).hidden=true);$('stadium').hidden=true;$('squad').hidden=false;renderSquad();renderGrid();recTxt()}
 $('play').addEventListener('click',()=>{ac();showIntro()});$('kick').addEventListener('click',start);
 $('again').addEventListener('click',()=>{if(NET.role==='guest')return;showIntro()});$('toSquad').addEventListener('click',toSquad);
@@ -182,6 +182,7 @@ function walkArrival(from,to,duration,ticket,clip='walk'){
   });
 }
 function showHome(){
+  leaveFull();
   if(NET.room)netLeave();
   arrivalRun++;
   running=false;

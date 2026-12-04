@@ -1,8 +1,10 @@
 // ---------- input ----------
-function resize(){const w=wrap.clientWidth;if(!w)return;dpr=Math.min(2,devicePixelRatio||1);scale=w/(W+PX*2);cv.width=Math.round(w*dpr);cv.height=Math.round((H+PY*2)*scale*dpr);cv.style.height=(H+PY*2)*scale+'px';bg=null}
+function resize(){let w=wrap.clientWidth;if(!w)return;dpr=Math.min(2,devicePixelRatio||1);scale=w/(W+PX*2);
+  if(typeof TM!=='undefined'&&TM){const hh=wrap.clientHeight;if(hh)scale=Math.min(scale,hh/(H+PY*2));w=(W+PX*2)*scale;cv.style.width=w+'px'}else cv.style.width='';
+  cv.width=Math.round(w*dpr);cv.height=Math.round((H+PY*2)*scale*dpr);cv.style.height=(H+PY*2)*scale+'px';bg=null}
 const ro=new ResizeObserver(resize);ro.observe(wrap);
 const toW=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/scale-PX,y:(e.clientY-r.top)/scale-PY}};
-cv.addEventListener('pointerdown',e=>{const p=toW(e);mouse.x=p.x;mouse.y=p.y;
+cv.addEventListener('pointerdown',e=>{if(TM&&e.pointerType!=='mouse')return;const p=toW(e);mouse.x=p.x;mouse.y=p.y;
   if(e.pointerType==='mouse'){if(e.button===2)rDown=performance.now();else if(e.button===0){mouse.down=true;charge=0}}else if(aimTouch==null)aimTouch=e.pointerId;
   try{cv.setPointerCapture(e.pointerId)}catch(err){}e.preventDefault()});
 cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.pointerId===aimTouch){const p=toW(e);mouse.x=p.x;mouse.y=p.y}});

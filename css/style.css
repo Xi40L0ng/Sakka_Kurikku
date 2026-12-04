@@ -210,3 +210,35 @@ body.home-open{background:#071019}
 
 .help{max-width:1180px;margin:0 auto;padding:18px max(4vw,14px) 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px 22px;color:var(--mut);font-size:15px}
 .help kbd{display:inline-block;margin:0 8px 4px 0;font:600 13px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-bottom-width:3px;border-radius:7px;padding:2px 7px;white-space:nowrap}
+
+/* ----- téléphone et tablette ----- */
+.tpad,.rot,.thint{display:none}
+html.tm .thint{display:block;margin:0 0 12px;color:var(--mut);font-size:14px;line-height:1.35}
+html.tm,html.tm body{overflow:hidden;overscroll-behavior:none}
+html.tm .stadium{position:fixed;inset:0;z-index:40;margin:0;padding:0;background:#0b1a12}
+html.tm .house{position:absolute;inset:0;margin:0;padding:0;border:0;border-radius:0}
+html.tm #wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:0;background:#0b1a12}
+html.tm .ov{overflow:auto;padding:10px}
+html.tm .ov .card{max-height:none;margin:auto}
+html.tm .pads{display:none!important}
+html.tm .hud{position:absolute;z-index:5;top:max(4px,env(safe-area-inset-top));left:50%;transform:translateX(-50%) scale(.6);transform-origin:top center;
+  width:max-content;flex-wrap:nowrap;gap:12px;padding:6px 12px;border-radius:16px;background:rgba(246,248,250,.86)}
+html.tm .hud .sc .row em{display:none}
+html.tm .tpad{position:absolute;inset:0;z-index:4;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.tm.tplay .tpad{display:block}
+.tzone{position:absolute;left:0;top:18%;bottom:0;width:55%;pointer-events:auto;touch-action:none}
+.tbase,.tknob{position:absolute;left:0;top:0;border-radius:50%;opacity:0;pointer-events:none;transition:opacity .12s}
+.tbase{width:116px;height:116px;border:3px solid rgba(255,255,255,.55);background:rgba(255,255,255,.10)}
+.tknob{width:52px;height:52px;background:rgba(255,255,255,.75);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.tpad.stick .tbase,.tpad.stick .tknob{opacity:1}
+.tb{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:3px solid rgba(255,255,255,.75);color:#fff;
+  font:800 15px "M PLUS Rounded 1c",sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.6);background:rgba(15,30,22,.38);display:grid;place-items:center;padding:0}
+.tb.on{background:rgba(255,210,63,.85);color:#1b1400;text-shadow:none}
+.tsh{width:92px;height:92px;right:max(18px,env(safe-area-inset-right));bottom:22px;font-size:19px;background:rgba(255,90,60,.45)}
+.tpa{width:74px;height:74px;right:calc(max(18px,env(safe-area-inset-right)) + 104px);bottom:16px;background:rgba(63,182,255,.4)}
+.tsl{width:66px;height:66px;right:calc(max(18px,env(safe-area-inset-right)) + 26px);bottom:128px}
+.tsw{width:56px;height:56px;right:calc(max(18px,env(safe-area-inset-right)) + 108px);bottom:104px;font-size:12px}
+@media (orientation:portrait){html.tm .rot{display:flex;position:absolute;inset:0;z-index:30;align-items:center;justify-content:center;text-align:center;background:rgba(5,12,8,.94);color:#fff;padding:24px}
+  html.tm .rot div{display:grid;gap:8px}html.tm .rot b{font-size:64px;line-height:1}html.tm .rot strong{font-size:22px}html.tm .rot span{color:var(--mut)}}
+html.tm #wrap:has(> .ov:not([hidden])) ~ .hud{display:none}
+html.tm .ov .card{zoom:.74}
