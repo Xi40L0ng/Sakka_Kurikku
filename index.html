@@ -2635,7 +2635,7 @@ function netReset(){
   for(const t of NET.timers)clearInterval(t);
   Object.assign(NET,{on:false,role:null,room:null,code:'',peer:null,me:null,hostPeer:null,mine:null,opp:null,inp:null,pendingSw:false,rec:false,evs:[],snaps:[],off:null,started:false,unsub:[],timers:[],endData:null,shot:null,pass:null});
   NET.seen={shot:0,pass:0,sl:0,sw:0};
-  $('netov').hidden=true;$('mpov').hidden=true;
+  $('netov').hidden=true;
   swapTeams(false);netIntroOff();
 }
 function netLeave(){
