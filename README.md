@@ -1,0 +1,30 @@
+# Sakkā Kurikku · Underdogs
+
+Jeu de foot dans le navigateur, inspiré de Click & Shoot : on contrôle son équipe de cinq joueuses à la souris, en solo contre l'IA ou en ligne à deux.
+
+Jouer : la page GitHub Pages de ce dépôt.
+
+## Organisation
+
+```
+index.html          la page (écrans, boutons)
+css/style.css       tout le style
+js/                 le code, chargé dans cet ordre :
+  donnees.js          constantes, joueuses, difficultés
+  en-ligne-etat.js    état partagé du mode en ligne (miroir du terrain pour l'invité)
+  equipes.js          composition, création du match, coup d'envoi
+  ia.js               IA et plans collectifs
+  defense.js          tacles, fautes, coups de pied arrêtés, compétences
+  match.js            tirs, passes, boucle de simulation
+  dessin.js           rendu du terrain et des joueuses
+  commandes-son.js    souris/clavier, sons, musique, commentaires du banc
+  portraits.js        portraits et cut-ins
+  vestiaire.js        vestiaire, intro, arrivée du coach
+  en-ligne.js         salons, flux du match, PeerJS hors claude.ai
+img/                portraits, visages, intro, animation du coach
+audio/              musiques du menu et du match
+```
+
+Pas de compilation ni de dépendance à installer. Les fichiers partagent le même espace de noms : l'ordre des balises `<script>` dans `index.html` compte.
+
+En ouvrant `index.html` directement depuis le disque, la musique ne se charge pas (le navigateur bloque la lecture de fichiers locaux) ; tout le reste marche. Pour tester en local avec la musique, lance un petit serveur, par exemple `python3 -m http.server` dans ce dossier.
