@@ -66,7 +66,7 @@ function showIntro(){
   const col=(ids,t)=>`<div><h3 style="color:${TEAM[t].col}">${TEAM[t].name}</h3><p class="vstar" title="${String(S_STARS[t]).replace('.',',')} étoiles sur 5">${starTxt(S_STARS[t])}</p><ol>${ids.map((id,i)=>`<li class="t-${DB[id].t}">${miniFace(id)}<span>${esc(DB[id].n)} <small class="player-role"><span class="rib">${TIER[DB[id].t].n}</span> · ${['G','D','M','M','A'][i]}</small></span></li>`).join('')}</ol></div>`;
   const gap=S_STARS[0]-S_STARS[1],weak=gap<0?0:1;
   $('vs').innerHTML=col(mine,0)+'<span class="v">VS</span>'+col(OPP,1);
-  $('udog').hidden=Math.abs(gap)<1;$('udog').textContent=Math.abs(gap)>=1?`Underdog : ${TEAM[weak].name} partent avec ${String(Math.abs(gap)).replace('.',',')} étoile${Math.abs(gap)>1?'s':''} de retard.`:'';
+  $('udog').hidden=Math.abs(gap)<1;$('udog').textContent=Math.abs(gap)>=1?`Underdog : ${TEAM[weak].name} ${vb(weak,'part','partent')} avec ${String(Math.abs(gap)).replace('.',',')} étoile${Math.abs(gap)>1?'s':''} de retard.`:'';
   $('squad').hidden=true;$('stadium').hidden=false;S=null;resize();newMatch();running=false;updateMatchAudio();['end','pause','mercy','netov'].forEach(i=>$(i).hidden=true);$('intro').hidden=false;if(NET.on)netIntro();else netIntroOff()}
 function start(){if(NET.role==='guest'||NET.gone)return;ac();$('intro').hidden=true;charge=0;mouse.down=false;newMatch();running=true;if(NET.role==='host')netStartHost();updateMatchAudio()}
 function toSquad(){leaveFull();if(NET.room)netLeave();running=false;hideHome();updateMatchAudio();

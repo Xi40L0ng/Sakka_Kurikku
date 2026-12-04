@@ -229,7 +229,7 @@ function goal(t){if(S.state!=='play')return;const b=S.ball;S.log.goals.push({t,t
    S.log.onT[t]++;
    const how=b.fromSet==='pen'?'pen.':b.finish==='header'?'tête':b.finish==='volley'?'volée':'';
    S.log.scorers.push(sc?{team:t,id:sc.id,n:sc.n,min,how,as:as?.n}:{team:t,n:'Contre son camp',min,how:'csc'})}
-  S.sub=!S.scorer&&b.last?'But contre son camp':b.deflected&&b.shotBy?.team===t?'But sur une frappe déviée !':b.finish==='header'?'But de la tête !':b.finish==='volley'?'But sur une volée !':b.finish==='first'?'But en reprise !':TEAM[t].name+' marquent';
+  S.sub=!S.scorer&&b.last?'But contre son camp':b.deflected&&b.shotBy?.team===t?'But sur une frappe déviée !':b.finish==='header'?'But de la tête !':b.finish==='volley'?'But sur une volée !':b.finish==='first'?'But en reprise !':TEAM[t].name+vb(t,' marque',' marquent');
   if(t===0){const n=S.combo;if(b.fire||n>=2){S.style+=300*Math.max(1,n);S.sub=b.fire?`But enflammé${n>=2?' · combo x'+n:''} !`:`But combo x${n} !`}else S.style+=100;
     if(S.score[0]-S.score[1]>=3&&!S.mercyAsked){S.mercyAsked=true;S.askMercy=true}}
   S.combo=0;S.fire=0;if(S.side1){S.side1.combo=0;S.side1.fire=0}S.cut=null;S.sp=null;b.penOutcome=null;S.next=1-t;b.owner=null;S.shake=.5;hud();sfxGoal(t===0)}

@@ -25,6 +25,9 @@ function squadProblem(sq,club){
   if(club){if(!sq.every(id=>CLUB[club].ids.includes(id)))return'Joueuse hors effectif.';return''}
   return tot>BUDGET?`Budget dépassé de ${tot-BUDGET} point${tot-BUDGET>1?'s':''}.`:'';
 }
+// « Les Braises s'imposent » mais « Wagashi Kyoto s'impose » : le verbe suit le nom.
+const plur=t=>TEAM[t].name.startsWith('Les ');
+const vb=(t,sing,pl)=>plur(t)?pl:sing;
 const lookOf=(club,side)=>club&&CLUB[club]?{name:CLUB[club].name,col:CLUB[club].col,dk:CLUB[club].dk,gk:CLUB[club].gk,gkd:CLUB[club].gkd}:{...LOOK_DEFAULT[side]};
 // Couleurs du match : TEAM[0] = mon camp. Même équipe des deux côtés : on garde rouge et bleu pour les distinguer.
 function setLooks(myClub,oppClub,mySide=0){
