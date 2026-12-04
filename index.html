@@ -382,7 +382,7 @@ KEEP.forEach(a=>DB[a[0]]={id:a[0],n:a[1],t:a[2],st:a.slice(3,6),sk:a[6],hs:a[7],
 const cost=id=>TIER[DB[id].t].c;
 
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const cfg={d:'normal',len:180,tac:'eq',f:'all',sq:['yuk','lou','jad','nin','cla'],rec:{v:0,n:0,d:0},bestStyle:0,sound:true};
+const cfg={d:'normal',len:180,tac:'eq',f:'all',sq:[],rec:{v:0,n:0,d:0},bestStyle:0,sound:true};
 try{const s=JSON.parse(localStorage.getItem('clic-frappe3')||'{}');for(const k in cfg)if(s[k]!=null)cfg[k]=s[k];cfg.sq=cfg.sq.filter(id=>DB[id])}catch(e){}
 const save=()=>{try{localStorage.setItem('clic-frappe3',JSON.stringify(cfg))}catch(e){}};
 let diff=DIFF[cfg.d]||DIFF.normal,S=null,scale=1,dpr=1,last=0,running=false,AC=null,mix=null,muted=!cfg.sound,lastClk='',OPP=[];
