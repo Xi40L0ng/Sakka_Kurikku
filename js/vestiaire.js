@@ -38,6 +38,7 @@ seg('dSeg','d','d');seg('lSeg','l','len');
 function recTxt(){const r=cfg.rec,t=`Ton bilan sur ce navigateur : ${r.v} victoire${r.v>1?'s':''}, ${r.n} nul${r.n>1?'s':''}, ${r.d} défaite${r.d>1?'s':''} · record de style ${cfg.bestStyle}`;$('rec').textContent=t;$('rec2').textContent=t}
 
 function showIntro(){
+  if(NET.gone)return netGone(NET.goneMsg);
   hideHome();
   if(NET.on){matchRules={difficulty:'mp',length:NET.len};diff=DIFF.mp;OPP=NET.opp}
   else{matchRules={difficulty:cfg.d,length:cfg.len};diff=DIFF[matchRules.difficulty]||DIFF.normal;OPP=aiSquad(diff.bud,cfg.sq)}
@@ -45,7 +46,7 @@ function showIntro(){
   const col=(ids,t)=>`<div><h3 style="color:${TEAM[t].col}">${TEAM[t].name}</h3><ol>${ids.map((id,i)=>`<li class="t-${DB[id].t}">${miniFace(id)}<span>${esc(DB[id].n)} <small class="player-role"><span class="rib">${TIER[DB[id].t].n}</span> · ${['G','D','M','M','A'][i]}</small></span></li>`).join('')}</ol></div>`;
   $('vs').innerHTML=col(mine,0)+'<span class="v">VS</span>'+col(OPP,1);
   $('squad').hidden=true;$('stadium').hidden=false;S=null;resize();newMatch();running=false;updateMatchAudio();['end','pause','mercy','netov'].forEach(i=>$(i).hidden=true);$('intro').hidden=false;if(NET.on)netIntro();else netIntroOff()}
-function start(){if(NET.role==='guest')return;ac();$('intro').hidden=true;charge=0;mouse.down=false;newMatch();running=true;if(NET.role==='host')netStartHost();updateMatchAudio()}
+function start(){if(NET.role==='guest'||NET.gone)return;ac();$('intro').hidden=true;charge=0;mouse.down=false;newMatch();running=true;if(NET.role==='host')netStartHost();updateMatchAudio()}
 function toSquad(){leaveFull();if(NET.room)netLeave();running=false;hideHome();updateMatchAudio();
   homeView='team';$('squad').dataset.view=homeView;$('squadTitle').textContent='Vestiaire';$('squadNote').hidden=false;if(S)S.paused=false;['end','pause','mercy','intro'].forEach(i=>$(i).hidden=true);$('stadium').hidden=true;$('squad').hidden=false;renderSquad();renderGrid();recTxt()}
 $('play').addEventListener('click',()=>{ac();showIntro()});$('kick').addEventListener('click',start);

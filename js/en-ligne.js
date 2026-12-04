@@ -100,7 +100,7 @@ function swapTeams(guest){
 function netReset(){
   for(const u of NET.unsub)try{u()}catch(e){}
   for(const t of NET.timers)clearInterval(t);
-  Object.assign(NET,{on:false,role:null,room:null,code:'',peer:null,me:null,hostPeer:null,mine:null,opp:null,inp:null,pendingSw:false,rec:false,evs:[],snaps:[],off:null,started:false,unsub:[],timers:[],endData:null,shot:null,pass:null});
+  Object.assign(NET,{gone:false,goneMsg:'',on:false,role:null,room:null,code:'',peer:null,me:null,hostPeer:null,mine:null,opp:null,inp:null,pendingSw:false,rec:false,evs:[],snaps:[],off:null,started:false,unsub:[],timers:[],endData:null,shot:null,pass:null});
   NET.seen={shot:0,pass:0,sl:0,sw:0};
   $('netov').hidden=true;
   swapTeams(false);netIntroOff();
@@ -110,9 +110,12 @@ function netLeave(){
   if(r){r.emit('bye',{}).catch(()=>{});r.leave().catch(()=>{})}
   netReset();
 }
+// L'autre joueur est parti : plus de match possible dans ce salon (ni revanche, ni nouveau coup d'envoi).
 function netGone(msg){
   if(!NET.room)return;
+  NET.gone=true;NET.goneMsg=msg;
   running=false;updateMatchAudio();
+  ['intro','end','pause','mercy'].forEach(i=>$(i).hidden=true);
   $('netP').textContent=msg;$('netov').hidden=false;
 }
 function netListen(r,topic,fn){NET.unsub.push(r.on(topic,m=>{try{fn(m)}catch(e){}}))}
@@ -194,6 +197,7 @@ async function mpJoin(){
 }
 // ----- hôte -----
 function netStartHost(){
+  NET.lastInp=performance.now();
   NET.match++;NET.rec=true;NET.evs=[];NET.sendT=0;
   const r=NET.room;if(!r)return;
   const n=NET.match;for(const d of[0,400,1000])setTimeout(()=>{if(NET.match===n)r.emit('start',{n}).catch(()=>{})},d);
@@ -220,7 +224,9 @@ function netSnapshot(){
 }
 function netHostTick(){
   if(!NET.on||!NET.room||!S||!running)return;
-  const now=performance.now();if(now-NET.sendT<50)return;NET.sendT=now;
+  const now=performance.now();
+  if(now-NET.lastInp>15000)return netGone("Ton adversaire ne répond plus (onglet fermé ou connexion coupée).");
+  if(now-NET.sendT<50)return;NET.sendT=now;
   NET.room.emit('snap',netSnapshot()).catch(()=>{});
 }
 function netEnd(){
