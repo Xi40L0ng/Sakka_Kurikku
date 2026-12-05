@@ -211,9 +211,14 @@ function aiLoop(dt,ch,only){const b=S.ball;
       const contact=strikeContact(p);
       if (contact) {doShot(p,.36,contact,goalX(p.team),H/2+(Math.random()-.5)*68);continue}
     }
+    // Gardienne au contact d'une attaquante dans sa surface : elle plonge dans les pieds. Un seul essai ;
+    // si elle le rate, elle reste au sol un instant et l'attaquante l'a dribblée.
+    if(gkp(p)&&b.owner&&b.owner.team!==p.team&&!gkp(b.owner)&&inBox({team:p.team,x:b.owner.x,y:b.owner.y})&&p.cd<=0&&p.stun<=0&&dist(p,b.owner)<PR*2+16){const o=b.owner;
+      const ch=clamp((.35+saveP(p,0)*.6-(o.st[4]-5)*.03)*(p.team?diff.save:1),.3,.95);
+      if(Math.random()<ch){take(p);o.stun=.35;o.vx*=.3;o.vy*=.3;S.log.saves[p.team]++;say('Dans les pieds !',p.x,p.y-30,'#9fe8ff');sfx('tackle',p.x);continue}
+      p.cd=1.1;p.stun=.5;p.vx=p.vy=0;say('Dribblée !',p.x,p.y-30,'#ffd23f');continue}
     const o=b.owner,rate=(p.team?diff.tk*8:.9)*(gkp(p)?1:.6+p.st[3]*.08);
-    if(o&&o.team!==p.team&&!gkp(o)&&p.cd<=0&&(!gkp(p)||inBox(p))&&dist(p,o)<(p.team?diff.tackleRange:50)+22&&Math.random()<rate*dt){const dd=dist(p,o)||1,back=((o.x-p.x)*o.fx+(o.y-p.y)*o.fy)/dd>.35;
-      if(gkp(p)){slide(p,o.x+o.vx*.15,o.y+o.vy*.15);continue}
+    if(o&&o.team!==p.team&&!gkp(o)&&p.cd<=0&&!gkp(p)&&dist(p,o)<(p.team?diff.tackleRange:50)+22&&Math.random()<rate*dt){const dd=dist(p,o)||1,back=((o.x-p.x)*o.fx+(o.y-p.y)*o.fy)/dd>.35;
       if(dd<34&&Math.random()<.55){poke(p,o);continue}
       if(!back||Math.random()<(inBox(p)?.02:.06)){slide(p,o.x+o.vx*.15,o.y+o.vy*.15);continue}
       if(dd<40){poke(p,o);continue}}

@@ -55,6 +55,9 @@ function aiOwner(p,dt){
 function aiOff(p,dt,ch){
   const b=S.ball,dir=p.team?-1:1,sp=aiPace(p);
   if(gkp(p)){const gl=p.team?W-26:26,db=Math.abs(b.x-gl),anticipation=p.team?diff.anticipation:1,rc=(p.tr==='sortie'?155:115)*anticipation;
+    const own=b.owner;if(own&&own.team!==p.team&&!gkp(own)){const dg=Math.hypot(own.x-gl,own.y-H/2)||1;
+      // Attaquante lancée vers le but : la gardienne sort réduire l'angle sur la ligne ballon-but.
+      if(dg<240){const out=Math.min(Math.max(dg-30,0),(p.tr==='sortie'?115:85)*anticipation+20);return steer(p,gl+(own.x-gl)/dg*out,H/2+(own.y-H/2)/dg*out,sp*1.15,dt)}}
     let tx=gl+dir*(db<170?Math.min(40,(170-db)*.4):0),ty=clamp(H/2+(b.y-H/2)*.55,GT+12,GB-12);
     if(!b.owner&&b.vx*dir<-200){const t=(gl-b.x)/b.vx;if(t>0&&t<1.2)ty+=(clamp(b.y+b.vy*t,GT-8,GB+8)-ty)*anticipation}
     else if(!b.owner&&db<rc&&Math.abs(b.y-H/2)<140&&Math.hypot(b.vx,b.vy)<400){tx=b.x;ty=b.y}
