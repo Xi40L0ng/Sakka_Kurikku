@@ -65,7 +65,7 @@ const CLUBS=[
   {id:'orages',logo:'img/clubs/orages.webp',name:'Tenki Blue Diamonds',emb:'◆',emb2:'☁',tag:'Côté météo',col:'#2f5bea',dk:'#17318f',away:{col:'#f2f5ff',dk:'#2f5bea',gk:'#e0485a',gkd:'#8a1e2c'},gk:'#ffc21a',gkd:'#a87800',ids:['yun','sor','mae','lou','aka','mik','yuk']},
   {id:'gourmandes',logo:'img/clubs/gourmandes.webp',name:'Wagashi Kyoto',emb:'✿',emb2:'🍡',tag:'Côté gourmand et jardin',away:{col:'#8cbf4a',dk:'#3f6a1e',gk:'#9b5cff',gkd:'#5b2fb0'},col:'#ff6fae',dk:'#b03a72',gk:'#5fc24a',gkd:'#2f7a22',ids:['chl','ros','han','ine','zoe','rei']},
   {id:'ganbare',logo:'img/clubs/ganbare.webp',name:'Ganbare United',tag:'Côté cœur vaillant',ink:'#1b1b1f',cg:['#ffffff','#b9bac4'],emb:'✊',emb2:'♥',col:'#f4f4f4',dk:'#1b1b1f',away:{col:'#1f1f24',dk:'#f4f4f4',gk:'#2fc4a8',gkd:'#147a66'},gk:'#ff9f1c',gkd:'#a85a00',ids:['cla','suz','tin','nao','mei','fif']},
-  {id:'shimokita',name:'Shimokita Neighbors',tag:'Le club du quartier',emb:'🏮',emb2:'♪',col:'#7a5cff',dk:'#3d2a99',away:{col:'#ffe066',dk:'#7a5cff'},gk:'#3fd06a',gkd:'#1d7a39',ids:['lea','jad','nin','emi','lil']}];
+  {id:'shimokita',name:'Shimokita Neighbors',logo:'img/clubs/shimokita.webp',tag:'Le club du quartier',emb:'🏮',emb2:'♪',col:'#7d1fa5',dk:'#3b0b44',away:{col:'#f6a61e',dk:'#3b0b44'},gk:'#3fd06a',gkd:'#1d7a39',ids:['lea','jad','nin','emi','lil']}];
 const CLUB=Object.fromEntries(CLUBS.map(c=>[c.id,c]));
 
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
