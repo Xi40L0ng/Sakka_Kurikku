@@ -22,7 +22,42 @@
       <img class="intro-backdrop intro-field" src="img/intro/terrain.webp" alt="" aria-hidden="true">
       <canvas id="arrivalCoach" class="intro-coach" width="448" height="536" aria-hidden="true"></canvas>
       <img id="arrivalBall" class="intro-ball-image" src="img/intro/ballon.png" alt="" aria-hidden="true">
-      <button class="intro-ball-button" id="arrivalPlay" type="button" aria-label="Ramasser le ballon et jouer" hidden><span>Jouer</span></button>
+      <button class="intro-ball-button" id="arrivalPlay" type="button" aria-label="Match rapide · ramasser le ballon" hidden><span>Match rapide</span></button>
+      <button id="arrivalBoard" class="field-prop board-prop" type="button" aria-label="Draft libre · consulter le tableau">
+        <svg viewBox="0 0 100 80" preserveAspectRatio="none" aria-hidden="true">
+          <path fill="#294339" d="M1 4 99 0v78L1 79z"/>
+          <g stroke="#c6d5aa" fill="none" opacity=".8"><path d="M9 12 91 9v58L9 69zM50 11v57"/><circle cx="50" cy="39" r="9"/><path d="M9 26h12v29H9m82-31H79v28h12"/></g>
+          <path class="chalk-route" pathLength="1" d="m23 47 20-19 18 20 17-17" fill="none" stroke="#f4dc96" stroke-width="2.6"/>
+          <g fill="#ffd47f" stroke="#503e32"><circle cx="23" cy="47" r="3.5"/><circle cx="43" cy="28" r="3.5"/><circle cx="61" cy="48" r="3.5"/><circle cx="78" cy="31" r="3.5"/></g>
+        </svg><span>Draft libre</span>
+      </button>
+      <button id="arrivalCup" class="field-prop cup-prop" type="button" aria-label="Tournoi · découvrir la Coupe Sakura">
+        <svg viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <linearGradient id="sakuraGold" x1="0" x2="1" y1=".1" y2=".26">
+      <stop stop-color="#80502d"/><stop offset=".14" stop-color="#efb967"/><stop offset=".29" stop-color="#fff3ba"/><stop offset=".42" stop-color="#eec17a"/><stop offset=".68" stop-color="#af6d37"/><stop offset=".83" stop-color="#e4a95c"/><stop offset="1" stop-color="#ffdc8d"/>
+    </linearGradient>
+    <linearGradient id="sakuraWood" x2=".8" y2="1"><stop stop-color="#845348"/><stop offset=".55" stop-color="#573b3d"/><stop offset="1" stop-color="#352c37"/></linearGradient>
+    <path id="sakuraHandle" d="M24 24C10 10 2 21 8 34C12 43 23 43 29 53Q33 56 34 52C31 42 17 38 14 31C10 23 15 21 20 26L25 32Z"/>
+    <path id="sakuraPetal" d="M0 1C-5-1-6-5-4-8L-1-7L0-10C5-9 5-3 0 1Z"/>
+  </defs>
+  <ellipse cx="57" cy="130" rx="39" ry="4" fill="#432a29" opacity=".29"/>
+  <path d="M24 96L69 92L79 95L77 125L30 131L23 127Z" fill="url(#sakuraWood)" stroke="#51403c"/>
+  <path d="M31 102L78 97L76 125L31 130Z" fill="#443034"/>
+  <path d="M19 93L67 88L82 93L32 100Z" fill="#bd8768"/><path d="M19 93L32 100L82 93V97L32 104L19 97Z" fill="#68473f"/>
+  <g class="trophy-metal" stroke-linejoin="round">
+    <g fill="url(#sakuraGold)" stroke="#78502e" stroke-width="1.25"><use href="#sakuraHandle"/><use href="#sakuraHandle" transform="translate(100) scale(-1 1)"/></g>
+    <path d="M22 18Q20 45 39 56Q48 61 47 67L45 73Q43 77 36 79L34 82Q50 87 66 82L64 79Q54 76 54 72L53 64Q53 60 61 56Q80 45 78 18Z" fill="url(#sakuraGold)" stroke="#79502e" stroke-width="1.3"/>
+    <path d="M25 25Q26 43 38 51Q31 42 30 26Z" fill="#fff3c8" opacity=".78"/>
+    <ellipse cx="50" cy="18" rx="28.5" ry="5.6" fill="#f2ca89" stroke="#81562f" stroke-width="1.2"/>
+    <ellipse cx="50" cy="17.5" rx="25" ry="3.1" fill="#885735"/><path d="M24 19Q50 26 76 19" fill="none" stroke="#fff1b7" stroke-width="1.7"/>
+    <g transform="translate(50 39)" fill="#ffe1ce" stroke="#a86453" stroke-width=".8"><use href="#sakuraPetal"/><use href="#sakuraPetal" transform="rotate(72)"/><use href="#sakuraPetal" transform="rotate(144)"/><use href="#sakuraPetal" transform="rotate(216)"/><use href="#sakuraPetal" transform="rotate(288)"/><circle r="2" fill="#f3bc61"/></g>
+    <path d="M45 67Q50 69 55 67M38 80Q50 83 62 80" fill="none" stroke="#fff0b5" stroke-width="1.6"/>
+    <path d="M33 83Q50 87 67 83L69 90Q50 96 31 90Z" fill="#3c2933" stroke="#513831"/><path d="M31 90Q50 95 69 90" fill="none" stroke="#d7a262" stroke-width="2"/>
+    <path d="M43 87Q50 88 57 87V90Q50 91 43 90Z" fill="#d9b477"/>
+  </g>
+</svg><span>Tournoi</span>
+      </button>
     </div>
     <p id="arrivalCaption" class="intro-caption" aria-live="polite"></p>
   </section>
@@ -34,7 +69,6 @@
     <div><h2 id="squadTitle" tabindex="-1">Vestiaire</h2><p id="squadNote">Une gardienne et quatre joueuses de champ. Les postes se placent tout seuls : la meilleure tacleuse en défense, la meilleure frappeuse en pointe.</p></div>
     <div class="budget" id="budget"><div class="lb">Budget <b id="bud">0</b><span>/ 14 points</span></div><i><u id="budBar"></u></i></div>
   </div>
-  <div class="seg" id="mSeg" style="margin-bottom:12px"><span>Mode de jeu</span><button data-m="draft">Draft libre</button><button data-m="club">Équipes</button><button data-m="run">Tournoi</button></div>
   <div class="clubui" id="clubUI" hidden></div>
   <div class="runui" id="runUI" hidden></div>
   <div class="slots" id="slots"></div>

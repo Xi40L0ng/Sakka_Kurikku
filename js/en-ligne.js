@@ -1,5 +1,5 @@
 // ---------- en ligne : salon, flux du match ----------
-const NET_V=1,CODE_ABC='ABCDEFGHJKMNPQRSTUVWXYZ';
+const NET_V=2,CODE_ABC='ABCDEFGHJKMNPQRSTUVWXYZ';
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100;
 const GLOW_KEY=g=>!g?0:g===DEFAULT_FIRE?'*':(Object.keys(SIGNATURE).find(k=>SIGNATURE[k]===g)||'*');
 const GLOW_OF=k=>!k?null:k==='*'?DEFAULT_FIRE:SIGNATURE[k]||DEFAULT_FIRE;
@@ -94,6 +94,8 @@ function validSquad(sq,club=null){
 const myProblem=()=>squadProblem(cfg.sq,cfg.mode==='club'?cfg.club:null);
 const myClubId=()=>cfg.mode==='club'?cfg.club:null;
 const myKitId=()=>cfg.mode==='club'&&cfg.kitMe==='away'?'away':'home';
+// Le mode du salon (draft libre ou match rapide) : on ne rejoint qu'un salon du même mode.
+const myNetMode=()=>cfg.mode==='club'?'club':'draft',MODE_NAME={club:'Match rapide',draft:'Draft libre'};
 const kitIn=k=>k==='away'?'away':'home';
 function paintHudTeams(){
   document.querySelectorAll('.sc .row').forEach((row,i)=>{const em=row.querySelector('em'),path=row.querySelector('path');if(em)em.textContent=TEAM[i].name;if(path){path.setAttribute('fill',TEAM[i].col);path.setAttribute('stroke',TEAM[i].dk)}});
@@ -123,6 +125,7 @@ function netGone(msg){
 function netListen(r,topic,fn){NET.unsub.push(r.on(topic,m=>{try{fn(m)}catch(e){}}))}
 function openMp(){
   if(NET.room){mpStatus('');return}
+  if(cfg.mode==='run')return;
   $('mpChoose').hidden=false;$('mpWait').hidden=true;mpStatus('');
   $('mpov').hidden=false;
   const pb=myProblem();if(pb)mpStatus("Compose d'abord une équipe valide dans le vestiaire : "+pb,true);
@@ -141,23 +144,24 @@ async function mpCreate(){
     catch(e){if(e&&e.code==='id_taken'&&tries<4){code='';for(let i=0;i<4;i++)code+=CODE_ABC[Math.random()*CODE_ABC.length|0];continue}return mpStatus(netErr(e),true)}
   }
   netReset();
-  Object.assign(NET,{room:r,role:'host',code,mine:ln,len:cfg.len,myClub:myClubId(),oppClub:null,myKit:myKitId(),oppKit:'home'});
+  Object.assign(NET,{room:r,role:'host',mode:myNetMode(),code,mine:ln,len:cfg.len,myClub:myClubId(),oppClub:null,myKit:myKitId(),oppKit:'home'});
   try{await r.emit('open',{v:NET_V})}catch(e){netLeave();return mpStatus(netErr(e),true)}
   r.presence({role:'host',v:NET_V}).catch(()=>{});
   netListen(r,'hello',m=>{
     if(m.sameTab||!m.data||m.data.v!==NET_V)return;
     if(NET.peer&&NET.peer!==m.peer){r.emit('full',{to:m.peer}).catch(()=>{});return}
+    if(m.data.mode!==NET.mode){r.emit('full',{to:m.peer,why:'mode',mode:NET.mode}).catch(()=>{});return}
     const sq=validSquad(m.data.sq,m.data.club??null);if(!sq)return;NET.oppClub=m.data.club??null;NET.oppKit=kitIn(m.data.kit);
     const fresh=NET.peer!==m.peer;
     NET.peer=m.peer;NET.opp=sq;if(['off','eq','def'].includes(m.data.tac))NET.gtac=m.data.tac;
-    r.emit('welcome',{to:m.peer,sq:NET.mine,club:NET.myClub,kit:NET.myKit,len:NET.len,n:NET.match}).catch(()=>{});
+    r.emit('welcome',{to:m.peer,mode:NET.mode,sq:NET.mine,club:NET.myClub,kit:NET.myKit,len:NET.len,n:NET.match}).catch(()=>{});
     if(fresh&&!NET.on){NET.seen={shot:0,pass:0,sl:0,sw:0};NET.on=true;$('mpov').hidden=true;showIntro()}
   });
   netListen(r,'inp',m=>{if(m.peer===NET.peer&&m.data){NET.inp=m.data;NET.lastInp=performance.now()}});
   netListen(r,'bye',m=>{if(m.peer===NET.peer&&!m.sameTab)netGone("Ton adversaire a quitté le salon.")});
   NET.unsub.push(r.onPeers(ch=>{for(const p of ch.left)if(p.peer===NET.peer)netGone("Ton adversaire a quitté le salon.")}));
   $('mpChoose').hidden=true;$('mpWait').hidden=false;$('mpCodeShow').textContent=code;
-  $('mpWaitP').textContent="Donne ce code à ton adversaire. Il ouvre le même lien, clique sur « En ligne » puis « Rejoindre ».";
+  $('mpWaitP').textContent=`Salon « ${MODE_NAME[NET.mode]} ». Donne ce code à ton adversaire : il ouvre le même lien, choisit aussi le mode ${MODE_NAME[NET.mode]}, puis clique sur « En ligne » et « Rejoindre ».`;
   mpStatus("En attente d'un adversaire…");
 }
 async function mpJoin(){
@@ -169,12 +173,13 @@ async function mpJoin(){
   if(!lobby)return mpStatus(window.claude?"Le jeu en ligne n'est pas disponible pour ce compte sur claude.ai.":"Impossible de charger le module en ligne : vérifie ta connexion internet.",true);
   let r;try{r=lobby.kind==='peer'?await lobby.join('sk-'+code.toLowerCase(),'guest'):await lobby.join('sk-'+code.toLowerCase())}catch(e){return mpStatus(netErr(e),true)}
   netReset();
-  Object.assign(NET,{room:r,role:'guest',code,mine:ln,myClub:myClubId(),oppClub:null,myKit:myKitId(),oppKit:'home'});
-  const hello={v:NET_V,sq:ln,club:NET.myClub,kit:NET.myKit,tac:cfg.tac};
+  Object.assign(NET,{room:r,role:'guest',mode:myNetMode(),code,mine:ln,myClub:myClubId(),oppClub:null,myKit:myKitId(),oppKit:'home'});
+  const hello={v:NET_V,mode:NET.mode,sq:ln,club:NET.myClub,kit:NET.myKit,tac:cfg.tac};
   netListen(r,'hello',m=>{if(m.sameTab)NET.me=m.peer});
-  netListen(r,'full',m=>{if(m.data&&m.data.to===NET.me&&!NET.on){netLeave();$('mpov').hidden=false;mpStatus('Ce salon a déjà deux joueurs.',true)}});
+  netListen(r,'full',m=>{const d=m.data;if(d&&d.to===NET.me&&!NET.on){netLeave();$('mpov').hidden=false;
+    mpStatus(d.why==='mode'?`Ce salon est en mode « ${MODE_NAME[d.mode]||'?'} ». Retourne à l'accueil et choisis ce mode pour le rejoindre.`:'Ce salon a déjà deux joueurs.',true)}});
   netListen(r,'welcome',m=>{
-    const d=m.data;if(!d||d.to!==NET.me||NET.on)return;
+    const d=m.data;if(!d||d.to!==NET.me||NET.on||d.mode!==NET.mode)return;
     const sq=validSquad(d.sq,d.club??null);if(!sq)return;
     NET.hostPeer=m.peer;NET.opp=sq;NET.oppClub=d.club??null;NET.oppKit=kitIn(d.kit);NET.len=[120,180,300].includes(d.len)?d.len:180;NET.match=Number.isInteger(d.n)?d.n:0;
     NET.on=true;$('mpov').hidden=true;showIntro();

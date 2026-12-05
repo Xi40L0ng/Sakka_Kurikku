@@ -64,10 +64,10 @@ function renderClub(){
     <h4>Remplaçantes</h4><div class="pbench">${bench.length?bench.map(id=>pCard(id,DB[id].gk?'Gardienne':'Joueuse',swapSel===id)).join(''):'<p class="hint">Personne sur le banc.</p>'}</div></div>`}
 // Titulaires par défaut : les 5 meilleures, gardées ensuite pour chaque équipe.
 function ensureStarters(){if(squadProblem(cfg.sq,cfg.club)){cfg.sq=[...best5(cfg.club)];cfg.sqs[cfg.club]=[...cfg.sq];save()}}
+const modeNames={club:'Match rapide',draft:'Draft libre',run:'Tournoi'};
 function renderMode(){
   const club=cfg.mode==='club',players=club&&clubStep==='players',run=cfg.mode==='run';
   $('runUI').hidden=!run;
-  $('mSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===cfg.mode)));
   $('budget').hidden=club;$('clubUI').hidden=!club;$('slots').hidden=club;$('grid').hidden=club;if(club)$('fSeg').hidden=true;$('opts').hidden=false;
   $('squadNote').textContent=!club?'Une gardienne et quatre joueuses de champ. Les postes se placent tout seuls : la meilleure tacleuse en défense, la meilleure frappeuse en pointe.':
     players?'Les postes se placent tout seuls selon les qualités de chacune.':"Choisis ton équipe et celle d'en face avec les flèches, puis lance le match : les 5 meilleures sont titulaires. La force est notée sur ces 5 joueuses.";
@@ -76,7 +76,6 @@ function renderMode(){
     $('squadNote').textContent='Mode tournoi : emmène Ganbare United le plus loin possible. Une défaite et la partie s\'arrête.';if(typeof renderRun==='function')renderRun()}
 }
 function switchSquad(fn){cfg.sqs[sqKey()]=[...cfg.sq];fn();cfg.sq=[...(cfg.sqs[sqKey()]||[])];if(cfg.mode==='club')ensureStarters();swapSel=null;save();renderGrid();renderSquad()}
-$('mSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b&&b.dataset.m!==cfg.mode){clubStep='teams';switchSquad(()=>cfg.mode=b.dataset.m)}});
 $('clubUI').addEventListener('click',e=>{
   const kb=e.target.closest('.kit');if(kb){cfg[kb.dataset.side==='me'?'kitMe':'kitVs']=kb.dataset.kit;save();renderClub();return}
   const arr=e.target.closest('.tarr');
@@ -118,7 +117,7 @@ function showIntro(mode=LAST_MODE){
   $('squad').hidden=true;$('stadium').hidden=false;S=null;resize();newMatch();running=false;updateMatchAudio();['end','pause','mercy','netov'].forEach(i=>$(i).hidden=true);$('intro').hidden=false;if(NET.on)netIntro();else netIntroOff();if(mode==='run'&&cfg.run){$('introTitle').textContent='Coupe Sakura · '+RUN_STAGES[cfg.run.stage].name;$('toSquad').textContent='Retour au tournoi'}}
 function start(){if(NET.role==='guest'||NET.gone)return;ac();$('intro').hidden=true;charge=0;mouse.down=false;newMatch();running=true;if(NET.role==='host')netStartHost();updateMatchAudio()}
 function toSquad(){leaveFull();if(NET.room)netLeave();running=false;hideHome();updateMatchAudio();
-  homeView='team';$('squad').dataset.view=homeView;$('squadTitle').textContent='Vestiaire';$('squadNote').hidden=false;if(S)S.paused=false;['end','pause','mercy','intro'].forEach(i=>$(i).hidden=true);$('stadium').hidden=true;$('squad').hidden=false;renderSquad();renderGrid();recTxt()}
+  homeView='team';$('squad').dataset.view=homeView;$('squadTitle').textContent=modeNames[cfg.mode];$('squadNote').hidden=false;if(S)S.paused=false;['end','pause','mercy','intro'].forEach(i=>$(i).hidden=true);$('stadium').hidden=true;$('squad').hidden=false;renderSquad();renderGrid();recTxt()}
 $('play').addEventListener('click',()=>{ac();showIntro('draft')});$('playClub').addEventListener('click',()=>{ac();showIntro('club')});$('kick').addEventListener('click',start);
 $('again').addEventListener('click',()=>{if(NET.role==='guest')return;showIntro()});$('toSquad').addEventListener('click',toSquad);
 $('resume').addEventListener('click',togglePause);
@@ -174,6 +173,7 @@ const arrivalPosition={
 };
 function setArrivalPhase(phase){
   $('home').dataset.phase=phase;
+  for(const id of ['arrivalBoard','arrivalCup'])$(id).disabled=phase!=='field';
 }
 function coachTransform(position,facing){
   const shift = `translate3d(${position.x}cqw,${position.y*.5625}cqw,0)`;
@@ -311,13 +311,15 @@ async function enterStadium(){
 }
 function showArrivalField(){
   arrivedOnce=true;
+  document.querySelector('.chalk-route').style.strokeDashoffset='';
+  document.querySelector('.trophy-metal').removeAttribute('style');
   const stage=$('arrivalStage');
   stage.dataset.location='field';delete stage.dataset.carry;
   $('titleScreen').hidden=true;$('arrivalScreen').hidden=false;
   $('arrivalBall').style.visibility='';setArrivalBall(...ARRIVAL_BALL);
   setCoach(arrivalPosition.wait,MOTION_ATLASES.walk.count-1);
   setArrivalPhase('field');
-  $('arrivalCaption').textContent='Clique sur le ballon pour jouer.';
+  $('arrivalCaption').textContent='Choisis ton mode sur le terrain.';
   $('arrivalPlay').hidden=false;
   $('arrivalPlay').focus({preventScroll:true});
 }
@@ -349,13 +351,44 @@ async function pickUpBall(){
   });
   await pauseArrival(RM?110:200);
   if(ticket!==arrivalRun)return;
+  openFieldMode('club');
+}
+function openFieldMode(mode){
+  clubStep='teams';
+  swapSel=null;
+  if(cfg.mode!==mode)switchSquad(()=>{cfg.mode=mode});
   toSquad();
   window.scrollTo(0,0);
   $('squadTitle').focus({preventScroll:true});
 }
+async function visitFieldProp(mode){
+  if($('home').hidden||$('home').dataset.phase!=='field')return;
+  const ticket=++arrivalRun;
+  const board=mode==='draft';
+  const position=board?{x:65,y:78,size:43}:{x:80,y:87,size:48};
+  const detail=document.querySelector(board?'.chalk-route':'.trophy-metal');
+  setArrivalPhase('visit');
+  $('arrivalPlay').hidden=true;
+  $('arrivalCaption').textContent=board?'L’entraîneuse prépare la composition.':'L’entraîneuse rejoint la Coupe Sakura.';
+  await walkArrival(arrivalPosition.wait,position,board?1620:2370,ticket);
+  if(ticket!==arrivalRun)return;
+  sfx('menu',W*position.x/100,.65);
+  await animateArrival(board?840:900,ticket,p=>{
+    if(board)detail.style.strokeDashoffset=String(1-p);
+    else{
+      const lift=Math.sin(Math.PI*p);
+      detail.style.transform='translateY('+(-9*lift)+'px) rotate('+(-4*lift)+'deg)';
+      detail.style.filter='brightness('+(1+.32*lift)+')';
+    }
+  });
+  if(ticket!==arrivalRun)return;
+  openFieldMode(mode);
+}
 function setupHome(){
   $('titleEnter').addEventListener('click',enterStadium);
   $('arrivalPlay').addEventListener('click',pickUpBall);
+  $('arrivalBoard').addEventListener('click',()=>visitFieldProp('draft'));
+  $('arrivalCup').addEventListener('click',()=>visitFieldProp('run'));
   $('arrivalStage').addEventListener('click',e=>{if(e.target.closest('#arrivalPlay'))return;skipArrival()});
   $('gameHome').addEventListener('click',showHome);
   addEventListener('keydown',event=>{

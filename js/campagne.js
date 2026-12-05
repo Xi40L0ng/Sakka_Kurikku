@@ -29,9 +29,19 @@ const RUN=()=>cfg.run;
 const runEff=(id,i)=>{const r=RUN(),b=r.bonus[id]?.[i]||0,n=(r.next.all[i]||0)+(r.next.by[id]?.[i]||0);return DB[id].st[i]+b+n};
 const effSum=id=>DB[id].st.reduce((s,_,i)=>s+runEff(id,i),0);
 // Titulaires de la partie : la meilleure gardienne et les 4 meilleures joueuses de champ (stats bonus compris, fatigue déduite).
+// Si le joueur a choisi ses titulaires (r.xi), on les garde ; les places vides (joueuse partie) sont complétées par les meilleures.
 function runLineup(){const r=RUN(),score=id=>effSum(id)-(r.fatigue[id]||0)*8;
   const g=r.roster.filter(id=>DB[id].gk).sort((a,b)=>score(b)-score(a)),f=r.roster.filter(id=>!DB[id].gk).sort((a,b)=>score(b)-score(a));
-  return lineup([g[0],...f.slice(0,4)])}
+  const xi=(r.xi||[]).filter(id=>r.roster.includes(id)),gk=xi.find(id=>DB[id].gk)||g[0],fl=xi.filter(id=>!DB[id].gk).slice(0,4);
+  for(const id of f){if(fl.length>=4)break;if(!fl.includes(id))fl.push(id)}
+  return lineup([gk,...fl])}
+let RUN_SEL=null;
+function runCompo(){const r=RUN(),xi=runLineup(),bench=r.roster.filter(id=>!xi.includes(id));
+  const fat=id=>{const f=r.fatigue[id]||0;return f>0?` <span class="rn-fat">fatigue ${Math.round(f*100)} %</span>`:''};
+  return `<div class="rn-compo"><h4>Titulaires${r.xi?` <button class="ghost rn-auto" data-act="auto">Composition auto</button>`:''}</h4>
+    <div class="pstart">${xi.map((id,i)=>pCard(id,ROLES[i],RUN_SEL===id).replace('</small>','</small>'+fat(id))).join('')}</div>
+    <h4>Remplaçantes</h4><div class="pbench">${bench.length?bench.map(id=>pCard(id,DB[id].gk?'Gardienne':'Joueuse',RUN_SEL===id).replace('</small>','</small>'+fat(id))).join(''):'<p class="hint">Personne sur le banc.</p>'}</div>
+    <p class="rn-eff">Touche une titulaire puis une remplaçante du même poste pour les échanger.${r.xi?'':' Pour l\'instant, les plus en forme jouent.'}</p></div>`}
 // Appliqué juste après la création du match : stats de la partie, moral, cohésion, fatigue.
 function runApplyMatch(){
   const r=RUN();if(!r)return;
@@ -132,14 +142,19 @@ function renderRun(){
       return `<div class="rn-col">${pair.map(t=>`<button class="rn-node${now?' on':''}${chosen===t?' chosen':''}" data-act="node" data-t="${t}" ${now?'':'disabled'} title="${NODE[t].n}">${NODE[t].ic}<small>${NODE[t].n}</small></button>`).join('')}</div>`}).join('')}
       <div class="rn-col"><button class="rn-node match${si===r.stage&&r.step>=2&&!RUN_OPEN?' on':''}" data-act="match" ${si===r.stage&&r.step>=2&&!RUN_OPEN?'':'disabled'}>⚽<small>${esc(CLUB[s.club].name)}</small></button></div></div></div>`).join('');
   el.innerHTML=head+`<div class="rn-map">${map}</div>`+
-    (RUN_OPEN?`<div class="rn-panel">${nodeBody()}</div>`:r.step>=2?`<div class="rn-panel"><h3>⚽ ${st.name} · ${esc(CLUB[st.club].name)} ${starTxt(starsOf(st.ids()))} <small class="rn-d">IA ${{facile:'Facile',normal:'Normal',pro:'Pro'}[runDiff()]}</small></h3><p>${esc(st.story)}</p><p class="rn-eff">Titulaires : ${xi.map(id=>esc(nm(id))).join(', ')}</p><button class="go" data-act="match">Jouer le match</button></div>`:
+    (RUN_OPEN?`<div class="rn-panel">${nodeBody()}</div>`:r.step>=2?`<div class="rn-panel"><h3>⚽ ${st.name} · ${esc(CLUB[st.club].name)} ${starTxt(starsOf(st.ids()))} <small class="rn-d">IA ${{facile:'Facile',normal:'Normal',pro:'Pro'}[runDiff()]}</small></h3><p>${esc(st.story)}</p>${runCompo()}<button class="go" data-act="match">Jouer le match</button></div>`:
      `<p class="rn-hint">${esc(r.log[r.log.length-1])}<br>Choisis ta prochaine étape sur la carte.</p>`)+
     `<button class="ghost rn-quit" data-act="quit">Abandonner la partie</button>`;
 }
 $('runUI').addEventListener('click',e=>{
+  const pc=e.target.closest('.rn-compo [data-pid]');
+  if(pc){const r=RUN(),id=pc.dataset.pid,xi=runLineup();
+    if(!RUN_SEL||RUN_SEL===id||DB[RUN_SEL].gk!==DB[id].gk||xi.includes(RUN_SEL)===xi.includes(id)){RUN_SEL=RUN_SEL===id?null:id;renderRun();return}
+    const out=xi.includes(id)?id:RUN_SEL,inn=out===id?RUN_SEL:id;r.xi=xi.map(x=>x===out?inn:x);RUN_SEL=null;save();renderRun();return}
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const r=RUN(),a=b.dataset.act;
+  if(a==='auto'){r.xi=null;RUN_SEL=null;save();renderRun();return}
   if(a==='lvl'){cfg.runLvl=b.dataset.l;save();renderRun();return}
-  if(a==='start'){runNew();RUN_OPEN=null;renderRun();return}
+  if(a==='start'){runNew();RUN_OPEN=null;RUN_SEL=null;renderRun();return}
   if(a==='again'){cfg.run=null;RUN_OPEN=null;save();renderRun();return}
   if(a==='quit'){if(confirmQuit()){cfg.run=null;RUN_OPEN=null;save();renderRun()}return}
   if(a==='node'){openNode(b.dataset.t);return}
