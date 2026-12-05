@@ -26,7 +26,14 @@ function runNew(){
   save();
 }
 const RUN=()=>cfg.run;
-const runEff=(id,i)=>{const r=RUN(),b=r.bonus[id]?.[i]||0,n=(r.next.all[i]||0)+(r.next.by[id]?.[i]||0);return DB[id].st[i]+b+n};
+// Une caractéristique ne dépasse jamais 10, même avec les entraînements et les bonus.
+const STAT_MAX=10;
+const runEff=(id,i)=>{const r=RUN(),b=r.bonus[id]?.[i]||0,n=(r.next.all[i]||0)+(r.next.by[id]?.[i]||0);return clamp(DB[id].st[i]+b+n,0,STAT_MAX)};
+// Ligne de caractéristiques compacte (comme sur les cartes du draft) ; en vert ce qui dépasse la valeur de base.
+const STAT_SHORT=['Vit','Fra','Pas','Tac','Con','End'],GK_SHORT=['Réf','Pla','Rel'];
+function runStats(id,raw){const d=DB[id],L=d.gk?GK_SHORT:STAT_SHORT;
+  return `<span class="rn-st">${d.st.map((b,i)=>{const v=raw?b:runEff(id,i),up=v>b+.001,dn=v<b-.001;
+    return `<span class="${up?'up':dn?'dn':''}"><em>${L[i]}</em><strong style="color:${GC[grade(Math.floor(v))]}">${grade(Math.floor(v))}</strong><small>${fmt1(v)}</small></span>`}).join('')}</span>`}
 const effSum=id=>DB[id].st.reduce((s,_,i)=>s+runEff(id,i),0);
 // Titulaires de la partie : la meilleure gardienne et les 4 meilleures joueuses de champ (stats bonus compris, fatigue déduite).
 // Si le joueur a choisi ses titulaires (r.xi), on les garde ; les places vides (joueuse partie) sont complétées par les meilleures.
@@ -39,14 +46,14 @@ let RUN_SEL=null;
 function runCompo(){const r=RUN(),xi=runLineup(),bench=r.roster.filter(id=>!xi.includes(id));
   const fat=id=>{const f=r.fatigue[id]||0;return f>0?` <span class="rn-fat">fatigue ${Math.round(f*100)} %</span>`:''};
   return `<div class="rn-compo"><h4>Titulaires${r.xi?` <button class="ghost rn-auto" data-act="auto">Composition auto</button>`:''}</h4>
-    <div class="pstart">${xi.map((id,i)=>pCard(id,ROLES[i],RUN_SEL===id).replace('</small>','</small>'+fat(id))).join('')}</div>
-    <h4>Remplaçantes</h4><div class="pbench">${bench.length?bench.map(id=>pCard(id,DB[id].gk?'Gardienne':'Joueuse',RUN_SEL===id).replace('</small>','</small>'+fat(id))).join(''):'<p class="hint">Personne sur le banc.</p>'}</div>
+    <div class="pstart">${xi.map((id,i)=>pCard(id,ROLES[i],RUN_SEL===id).replace('</small>','</small>'+fat(id)).replace('</span></button>',runStats(id)+'</span></button>')).join('')}</div>
+    <h4>Remplaçantes</h4><div class="pbench">${bench.length?bench.map(id=>pCard(id,DB[id].gk?'Gardienne':'Joueuse',RUN_SEL===id).replace('</small>','</small>'+fat(id)).replace('</span></button>',runStats(id)+'</span></button>')).join(''):'<p class="hint">Personne sur le banc.</p>'}</div>
     <p class="rn-eff">Touche une titulaire puis une remplaçante du même poste pour les échanger.${r.xi?'':' Pour l\'instant, les plus en forme jouent.'}</p></div>`}
 // Appliqué juste après la création du match : stats de la partie, moral, cohésion, fatigue.
 function runApplyMatch(){
   const r=RUN();if(!r)return;
   for(const p of S.P){if(p.team!==0)continue;
-    p.st=DB[p.id].st.map((v,i)=>runEff(p.id,i)+(DB[p.id].gk?0:(i===0||i===1?r.morale*.1:i===2||i===4?r.coh*.06:0)));
+    p.st=DB[p.id].st.map((v,i)=>clamp(runEff(p.id,i)+(DB[p.id].gk?0:(i===0||i===1?r.morale*.1:i===2||i===4?r.coh*.06:0)),0,STAT_MAX));
     p.stam=clamp(1-(r.fatigue[p.id]||0),.4,1)}
 }
 function runAfterMatch(won,score){
@@ -102,7 +109,8 @@ const EVENTS=[
     c:[{l:'Séance de kiné',d:'−200 ¥ · aucune conséquence',ok:()=>RUN().gold>=200,f:who=>{gold(-200);return`${nm(who)} est sur pied.`}},
        {l:'Elle jouera quand même',d:'{who} : Vitesse −1 au prochain match',f:who=>{addNext(0,-1,who);return`${nm(who)} serre les dents.`}}]}];
 // ----- cases -----
-function trainOffers(){const r=RUN(),o=[];const ids=shuffle(r.roster);for(const id of ids){if(o.length>=3)break;const i=DB[id].gk?Math.random()*3|0:Math.random()*6|0;o.push({id,i})}return o}
+function trainOffers(){const r=RUN(),o=[];const ids=shuffle(r.roster);for(const id of ids){if(o.length>=3)break;
+  const open=DB[id].st.map((_,i)=>i).filter(i=>runEff(id,i)<STAT_MAX);if(!open.length)continue;o.push({id,i:pick(open)})}return o}
 function mercatoOffers(){const r=RUN(),ban=new Set([...r.roster,...RUN_STAGES.slice(r.stage).flatMap(s=>s.ids())]);
   return shuffle(Object.keys(DB).filter(id=>!ban.has(id))).slice(0,3)}
 function openNode(type){
@@ -119,8 +127,8 @@ function nodeBody(){
   const r=RUN(),o=RUN_OPEN;
   if(o.done)return `<div class="rn-done"><p>${esc(o.done)}</p><button class="go" data-act="ok">Continuer</button></div>`;
   if(o.type==='rest')return `<h3>${NODE.rest.ic} Repos</h3><p>Journée off : bains chauds, sieste et zéro ballon.</p><p class="rn-eff">Fatigue effacée pour toutes · malus du prochain match retirés · Moral +1</p><button class="go" data-act="rest">Se reposer</button>`;
-  if(o.type==='train')return `<h3>${NODE.train.ic} Entraînement</h3><p>Choisis l'exercice du jour. Le progrès reste acquis pour toute la partie.</p><div class="rn-ch">${o.offers.map((x,k)=>`<button class="rn-c" data-act="train" data-k="${k}">${miniFace(x.id)}<span><b>${esc(DB[x.id].n)}</b><small>${statName(x.id,x.i)} ${fmt1(runEff(x.id,x.i))} → ${fmt1(runEff(x.id,x.i)+TRAIN_GAIN)}</small></span></button>`).join('')}</div>`;
-  if(o.type==='merc')return `<h3>${NODE.merc.ic} Mercato</h3><p>Trois joueuses sont libres. Tu as <b>${r.gold} ¥</b>.</p><div class="rn-ch">${o.offers.map(id=>{const pr=PRICE[DB[id].t];return `<button class="rn-c" data-act="buy" data-id="${id}" ${r.gold<pr?'disabled':''}>${miniFace(id)}<span><b>${esc(DB[id].n)}</b><small>${TIER[DB[id].t].n} · ${DB[id].gk?'Gardienne':'Joueuse'} · ${pr} ¥</small></span></button>`}).join('')}</div><button class="ghost rn-skip" data-act="skip">Ne recruter personne</button>`;
+  if(o.type==='train')return `<h3>${NODE.train.ic} Entraînement</h3><p>Choisis l'exercice du jour. Le progrès reste acquis pour toute la partie.</p><div class="rn-ch">${o.offers.map((x,k)=>`<button class="rn-c" data-act="train" data-k="${k}">${miniFace(x.id)}<span><b>${esc(DB[x.id].n)}</b><small>${statName(x.id,x.i)} ${fmt1(runEff(x.id,x.i))} → ${fmt1(Math.min(STAT_MAX,runEff(x.id,x.i)+TRAIN_GAIN))}</small>${runStats(x.id)}</span></button>`).join('')}</div>`;
+  if(o.type==='merc')return `<h3>${NODE.merc.ic} Mercato</h3><p>Trois joueuses sont libres. Tu as <b>${r.gold} ¥</b>.</p><div class="rn-ch">${o.offers.map(id=>{const pr=PRICE[DB[id].t];return `<button class="rn-c" data-act="buy" data-id="${id}" ${r.gold<pr?'disabled':''}>${miniFace(id)}<span><b>${esc(DB[id].n)}</b><small>${TIER[DB[id].t].n} · ${DB[id].gk?'Gardienne':'Joueuse'} · ${pr} ¥</small>${runStats(id,true)}</span></button>`}).join('')}</div><button class="ghost rn-skip" data-act="skip">Ne recruter personne</button>`;
   const ev=EVENTS.find(e=>e.id===o.ev),w=o.who,fill=s=>s.replaceAll('{who}',nm(w));
   return `<h3>${NODE.meet.ic} ${esc(ev.t)}</h3><p>${esc(ev.x(w))}</p><div class="rn-ev">${ev.c.map((c,k)=>{const ok=!c.ok||c.ok(w);return `<button class="rn-e" data-act="ev" data-k="${k}" ${ok?'':'disabled'}><b>${esc(fill(c.l))}</b><small>${esc(fill(c.d))}</small></button>`}).join('')}</div>`;
 }
