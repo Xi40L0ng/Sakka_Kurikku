@@ -358,3 +358,5 @@ html.tm .ov .card{zoom:.74}
 /* Cartes d'équipe : même taille quel que soit le club (nom sur une ligne, blason dans une boîte fixe). */
 .tcard{min-width:0}.tbody{min-width:0}.tn{display:block;max-width:100%;white-space:nowrap;overflow:hidden}
 .crest,.crest.logo{width:118px;height:118px}.tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kitprev{min-height:1.5em}
+.home-full{position:absolute;top:10px;right:12px;z-index:6;width:40px;height:40px;border-radius:9px;border:1px solid #ffffff40;background:#0d1626a8;color:#fff;font-size:20px;line-height:1;cursor:pointer}.home-full:hover{background:#1d2c45}
+.top-btns{display:flex;gap:8px;align-items:center}.top-btns .full-btn{min-width:47px;font-size:18px}

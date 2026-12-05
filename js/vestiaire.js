@@ -119,7 +119,7 @@ function showIntro(mode=LAST_MODE){
   $('udog').hidden=Math.abs(gap)<UNDERDOG_GAP;$('udog').textContent=Math.abs(gap)>=UNDERDOG_GAP?`Underdog : ${TEAM[weak].name} ${vb(weak,'part','partent')} avec ${String(Math.abs(gap)).replace('.',',')} étoile${Math.abs(gap)>1?'s':''} de retard.`:'';
   $('squad').hidden=true;$('stadium').hidden=false;S=null;resize();newMatch();running=false;updateMatchAudio();['end','pause','mercy','netov'].forEach(i=>$(i).hidden=true);$('intro').hidden=false;if(NET.on)netIntro();else netIntroOff();if(mode==='run'&&cfg.run){$('introTitle').textContent='Coupe Sakura · '+RUN_STAGES[cfg.run.stage].name;$('toSquad').textContent='Retour au tournoi'}}
 function start(){if(NET.role==='guest'||NET.gone)return;ac();$('intro').hidden=true;charge=0;mouse.down=false;newMatch();running=true;if(NET.role==='host')netStartHost();updateMatchAudio()}
-function toSquad(){leaveFull();if(NET.room)netLeave();running=false;hideHome();updateMatchAudio();
+function toSquad(){if(NET.room)netLeave();running=false;hideHome();updateMatchAudio();
   homeView='team';$('squad').dataset.view=homeView;$('squadTitle').textContent=modeNames[cfg.mode];$('squadNote').hidden=false;if(S)S.paused=false;['end','pause','mercy','intro'].forEach(i=>$(i).hidden=true);$('stadium').hidden=true;$('squad').hidden=false;renderSquad();renderGrid();recTxt()}
 $('play').addEventListener('click',()=>{ac();showIntro('draft')});$('playClub').addEventListener('click',()=>{ac();showIntro('club')});$('kick').addEventListener('click',start);
 $('again').addEventListener('click',()=>{if(NET.role==='guest')return;showIntro()});$('toSquad').addEventListener('click',toSquad);
@@ -281,8 +281,14 @@ function hideHome(){
   $('help').hidden=false;
   updateMatchAudio();
 }
+function syncFullBtn(){const on=!!document.fullscreenElement;for(const b of document.querySelectorAll('.full-btn')){b.textContent=on?'⤡':'⛶';b.title=b.ariaLabel=on?'Quitter le plein écran':'Plein écran'}}
+document.addEventListener('fullscreenchange',syncFullBtn);
+// Plein écran : demandé en entrant dans le stade et gardé ensuite dans tous les modes (Échap ou le bouton ⛶ pour en sortir).
+function homeFull(on=!document.fullscreenElement){const d=document.documentElement;
+  try{if(on){if(document.fullscreenElement)return;const p=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):d.webkitRequestFullscreen?.();Promise.resolve(p).catch(()=>{})}else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}}
 async function enterStadium(){
   if($('home').hidden||$('home').dataset.phase!=='title')return;
+  homeFull(true);
   const ticket=++arrivalRun;
   setArrivalPhase('loading');
   if(!muted){homeAudio=true;ac();updateMatchAudio()}
@@ -397,6 +403,7 @@ async function visitFieldProp(mode){
 }
 function setupHome(){
   $('titleEnter').addEventListener('click',enterStadium);
+  for(const b of document.querySelectorAll('.full-btn'))b.addEventListener('click',()=>homeFull());
   $('arrivalPlay').addEventListener('click',pickUpBall);
   $('arrivalBoard').addEventListener('click',()=>visitFieldProp('draft'));
   $('arrivalCup').addEventListener('click',()=>visitFieldProp('run'));
