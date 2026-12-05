@@ -12,7 +12,7 @@ const RUN_STAGES=[
 const RUN_LVL={facile:{n:'Facile',d:['facile','facile','normal']},normal:{n:'Normal',d:['normal','normal','pro']},pro:{n:'Pro',d:['pro','pro','pro']}};
 const runDiff=()=>RUN_LVL[RUN()?.lvl||'normal'].d[RUN().stage];
 const RUN_START=['fif','cla','suz','tin','nao','mei'];
-const NODE={train:{ic:'🏋️',n:'Entraînement'},merc:{ic:'📝',n:'Mercato'},meet:{ic:'❓',n:'Rencontre'},rest:{ic:'🩹',n:'Repos'}};
+const NODE={train:{ic:'🏋️',n:'Entraînement'},merc:{ic:'📝',n:'Mercato'},meet:{ic:'❓',n:'Rencontre'},rest:{ic:'🩹',n:'Repos'},job:{ic:'💼',n:'Petit boulot'}};
 const TRAIN_GAIN=.5;
 const PRICE={B:300,A:700,O:1500,L:2500};
 const pick=a=>a[Math.random()*a.length|0];
@@ -20,7 +20,8 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(
 const fmt1=v=>String(Math.round(v*10)/10).replace('.',',');
 let RUN_OPEN=null;
 function runNew(){
-  const types=Object.keys(NODE),map=RUN_STAGES.map(()=>[0,1].map(()=>shuffle(types).slice(0,2)));
+  // Pas de mercato à la toute première étape : avec 600 ¥, on ne peut rien acheter d'utile.
+  const types=Object.keys(NODE),map=RUN_STAGES.map((_,si)=>[0,1].map(k=>shuffle(si===0&&k===0?types.filter(t=>t!=='merc'):types).slice(0,2)));
   cfg.run={stage:0,step:0,map,picked:[],lvl:RUN_LVL[cfg.runLvl]?cfg.runLvl:'normal',gold:600,morale:0,coh:0,roster:[...RUN_START],bonus:{},fatigue:{},next:{all:[0,0,0,0,0,0],by:{}},seen:[],
     log:['Ganbare United reçoit une invitation pour la Coupe Sakura des petits clubs. Trois matchs, aucune seconde chance.'],over:null,lastScore:null};
   save();
@@ -117,6 +118,7 @@ function openNode(type){
   const r=RUN(),who=someone();
   if(type==='meet'){const pool=EVENTS.filter(e=>!r.seen.includes(e.id)),ev=pick(pool.length?pool:EVENTS);r.seen.push(ev.id);RUN_OPEN={type,ev:ev.id,who}}
   else if(type==='train')RUN_OPEN={type,offers:trainOffers()};
+  else if(type==='job')RUN_OPEN={type,who:r.roster.filter(id=>!DB[id].gk).sort((a,b)=>runEff(b,3)-runEff(a,3))[0]};
   else if(type==='merc')RUN_OPEN={type,offers:mercatoOffers()};
   else RUN_OPEN={type};
   save();renderRun();
@@ -127,6 +129,10 @@ function nodeBody(){
   const r=RUN(),o=RUN_OPEN;
   if(o.done)return `<div class="rn-done"><p>${esc(o.done)}</p><button class="go" data-act="ok">Continuer</button></div>`;
   if(o.type==='rest')return `<h3>${NODE.rest.ic} Repos</h3><p>Journée off : bains chauds, sieste et zéro ballon.</p><p class="rn-eff">Fatigue effacée pour toutes · malus du prochain match retirés · Moral +1</p><button class="go" data-act="rest">Se reposer</button>`;
+  if(o.type==='job'){const w=o.who;return `<h3>${NODE.job.ic} Petit boulot · Videuse au Karaoké Neko</h3><p>Le Karaoké Neko cherche quelqu'un pour tenir la porte ce soir. ${esc(nm(w))}, la meilleure tacleuse de l'équipe, enfile le blouson.</p>
+    <div class="rn-c rn-job">${miniFace(w)}<span><b>${esc(DB[w].n)}</b><small>Sa vitesse et son tacle comptent</small>${runStats(w)}</span></div>
+    <p class="rn-eff">30 secondes. Fauche les intrus à capuche avant qu'ils n'entrent (+${MG_PAY.out} ¥), laisse passer les clientes au ticket jaune (+${MG_PAY.inn} ¥). Faucher une cliente coûte ${-MG_PAY.hit} ¥, un intrus qui entre ${-MG_PAY.miss} ¥. Jusqu'à ${MG_MAX} ¥. ${esc(nm(w))} sera un peu fatiguée.</p>
+    <button class="go" data-act="job">Prendre le poste</button> <button class="ghost rn-skip" data-act="jobskip">Refuser le boulot</button>`}
   if(o.type==='train')return `<h3>${NODE.train.ic} Entraînement</h3><p>Choisis l'exercice du jour. Le progrès reste acquis pour toute la partie.</p><div class="rn-ch">${o.offers.map((x,k)=>`<button class="rn-c" data-act="train" data-k="${k}">${miniFace(x.id)}<span><b>${esc(DB[x.id].n)}</b><small>${statName(x.id,x.i)} ${fmt1(runEff(x.id,x.i))} → ${fmt1(Math.min(STAT_MAX,runEff(x.id,x.i)+TRAIN_GAIN))}</small>${runStats(x.id)}</span></button>`).join('')}</div>`;
   if(o.type==='merc')return `<h3>${NODE.merc.ic} Mercato</h3><p>Trois joueuses sont libres. Tu as <b>${r.gold} ¥</b>.</p><div class="rn-ch">${o.offers.map(id=>{const pr=PRICE[DB[id].t];return `<button class="rn-c" data-act="buy" data-id="${id}" ${r.gold<pr?'disabled':''}>${miniFace(id)}<span><b>${esc(DB[id].n)}</b><small>${TIER[DB[id].t].n} · ${DB[id].gk?'Gardienne':'Joueuse'} · ${pr} ¥</small>${runStats(id,true)}</span></button>`}).join('')}</div><button class="ghost rn-skip" data-act="skip">Ne recruter personne</button>`;
   const ev=EVENTS.find(e=>e.id===o.ev),w=o.who,fill=s=>s.replaceAll('{who}',nm(w));
@@ -173,6 +179,10 @@ $('runUI').addEventListener('click',e=>{
   if(a==='train'){const x=o.offers[+b.dataset.k];addBonus(x.id,x.i,TRAIN_GAIN);return closeNode(`${nm(x.id)} progresse en ${statName(x.id,x.i).toLowerCase()} (+${fmt1(TRAIN_GAIN)}).`)}
   if(a==='buy'){const id=b.dataset.id,pr=PRICE[DB[id].t];if(r.gold<pr)return;gold(-pr);r.roster.push(id);return closeNode(`${DB[id].n} rejoint Ganbare United (−${pr} ¥).`)}
   if(a==='skip')return closeNode('Pas de recrue cette fois.');
+  if(a==='jobskip')return closeNode('Soirée tranquille, personne ne travaille.');
+  if(a==='job'){const w=RUN_OPEN.who;startBouncer(w,res=>{if(!res){renderRun();return}
+      gold(res.money);r.fatigue[w]=Math.min(.5,(r.fatigue[w]||0)+.1);
+      closeNode(`${nm(w)} a tenu la porte du Karaoké Neko : ${res.n.out} intrus dehors${res.n.hit?`, ${res.n.hit} cliente${res.n.hit>1?'s':''} fauchée${res.n.hit>1?'s':''} par erreur`:''}. +${res.money} ¥.`)});return}
   if(a==='ev'){const ev=EVENTS.find(x=>x.id===o.ev),c=ev.c[+b.dataset.k];if(c.ok&&!c.ok(o.who))return;return closeNode(c.f(o.who))}
 });
 // Pas de fenêtre du navigateur (elles bloquent le jeu) : on demande une seconde pression.
