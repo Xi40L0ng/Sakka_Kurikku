@@ -163,13 +163,14 @@ function paintMotion(canvas,name,frame){
   renderedMotion.set(canvas,key);
 }
 let matchRules={difficulty:cfg.d,length:cfg.len};
-const ARRIVAL_BALL=[52.2, 86.61372954504586, 3.5462990019780616];
+// Entraîneuse et ballon décalés à droite pour ne plus masquer Mei sur le banc.
+const ARRIVAL_BALL=[61.2, 86.61372954504586, 3.5462990019780616];
 const arrivalPosition={
   tunnelIn:{x:28,y:98,size:55},
   tunnelOut:{x:53,y:72,size:27},
   sideline:{x:8,y:96,size:54},
-  wait:{x:41.5,y:90.7,size:53},
-  pickup:{x:45.1074,y:90.7,size:53}
+  wait:{x:50.5,y:90.7,size:53},
+  pickup:{x:54.1074,y:90.7,size:53}
 };
 function setArrivalPhase(phase){
   $('home').dataset.phase=phase;
@@ -253,7 +254,6 @@ function walkArrival(from,to,duration,ticket,clip='walk'){
   });
 }
 function showHome(){
-  leaveFull();
   if(NET.room)netLeave();
   arrivalRun++;
   running=false;
@@ -278,8 +278,13 @@ function hideHome(){
   $('help').hidden=false;
   updateMatchAudio();
 }
+// Plein écran pour l'accueil (refusé sans bruit si le navigateur ou la page hôte ne le permet pas).
+function homeFull(on=!document.fullscreenElement){const d=document.documentElement;
+  try{if(on){const p=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):d.webkitRequestFullscreen?.();Promise.resolve(p).catch(()=>{})}else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}}
+document.addEventListener('fullscreenchange',()=>{const b=$('homeFull');if(b){b.textContent=document.fullscreenElement?'⤡':'⛶';b.title=document.fullscreenElement?'Quitter le plein écran':'Plein écran'}});
 async function enterStadium(){
   if($('home').hidden||$('home').dataset.phase!=='title')return;
+  homeFull(true);
   const ticket=++arrivalRun;
   setArrivalPhase('loading');
   if(!muted){homeAudio=true;ac();updateMatchAudio()}
@@ -394,6 +399,7 @@ async function visitFieldProp(mode){
 }
 function setupHome(){
   $('titleEnter').addEventListener('click',enterStadium);
+  $('homeFull').addEventListener('click',()=>homeFull());
   $('arrivalPlay').addEventListener('click',pickUpBall);
   $('arrivalBoard').addEventListener('click',()=>visitFieldProp('draft'));
   $('arrivalCup').addEventListener('click',()=>visitFieldProp('run'));
