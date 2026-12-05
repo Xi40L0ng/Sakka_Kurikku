@@ -192,6 +192,7 @@ function draw(now){
   cx.restore();
   drawBallShadow(b);
   if(running&&S.state==='play')drawRuns(h);
+  drawRings();
   for(const o of [...S.P].sort((a,c)=>a.y-c.y)){
     if(o===S.aiSprint.runner&&!RM&&S.state==='play'&&!busy(o)){
       cx.strokeStyle='rgba(186,239,255,.82)';cx.lineWidth=2;cx.lineCap='round';
@@ -235,3 +236,13 @@ function stepMatch(realDt){
   if(running&&!S.paused)updateChatter(realDt);
 }
 function loop(ts){const dt=Math.min(.033,(ts-last)/1000||0);last=ts;const tch=typeof touchLayout==='function';if(tch)touchLayout();if(S&&!$('stadium').hidden){if(tch&&TM)touchSync();if(NET.role==='guest'){if(running)guestStep(dt)}else if(running&&!S.paused)stepMatch(dt);if(NET.role==='host')netHostTick();updateMatchAudio();clock();draw(ts)}else if(!$('home').hidden||!$('squad').hidden){updateMatchAudio()}requestAnimationFrame(loop)}
+
+// Anneau au sol sous chaque joueuse : bleu pour ton équipe, rouge pour l'adversaire (vu de chaque joueur en ligne).
+function drawRings(){
+  const mine=NET.role==='guest'?1:0,h=hum();
+  for(const o of S.P){const me=o.team===mine,ctl=o===h&&running;
+    cx.save();cx.translate(o.x,o.y+9);
+    cx.fillStyle=ctl?'rgba(255,210,63,.3)':me?'rgba(64,196,255,.22)':'rgba(255,80,70,.16)';
+    cx.strokeStyle=ctl?'#ffd23f':me?'rgba(90,210,255,.95)':'rgba(255,95,80,.8)';
+    cx.lineWidth=ctl?3.4:me?3:2.4;cx.beginPath();cx.ellipse(0,0,ctl?25:22,ctl?13.5:12,0,0,7);cx.fill();cx.stroke();cx.restore()}
+}
