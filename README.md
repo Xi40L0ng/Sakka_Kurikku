@@ -29,7 +29,7 @@ js/                 le code, chargé dans cet ordre :
   tactile.js          téléphone : plein écran paysage, joystick, boutons, visée assistée
   campagne.js         mode Tournoi : Coupe Sakura (3 matchs, cases, événements, tirs au but)
   mini-jeux.js        petits boulots du tournoi : videuse, livreuse, serveuse, marché, stand de tir
-img/                portraits, visages, intro, animation du coach
+img/                portraits, visages, intro, animation du coach, blasons (clubs), décors des petits boulots (jobs)
 audio/              musiques du menu et du match
 ```
 

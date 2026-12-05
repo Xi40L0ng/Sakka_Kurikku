@@ -62,7 +62,7 @@ function setLooks(myClub,oppClub,mySide=0,myKit='home',oppKit='home'){
 // ---------- players ----------
 const POS=[[22,.5],[.19,.5],[.31,.24],[.31,.76],[.42,.56]],ROLE=['gk','def','mid','mid','fwd'],RN={gk:'Gardien',def:'Défenseur',mid:'Milieu',fwd:'Attaquant'};
 function mk(t,i,id){const d=DB[id],hx0=i?W*POS[i][0]:POS[i][0],x=t?W-hx0:hx0,y=H*POS[i][1];
-  return{team:t,k:t+':'+id,role:ROLE[i],id,n:d.n,st:d.st,tr:d.tr,sk:d.sk,hs:d.hs,hc:d.hc,ac:d.ac,acc:d.acc,str:d.str,line:d.line,tier:d.t,hx:x,hy:y,x,y,vx:0,vy:0,fx:t?-1:1,fy:0,cd:0,kc:0,human:false,stam:1,hold:0,th:0,dx:0,dy:0,ph:0,run:0,rx:0,ry:0,sl:0,stun:0,hit:false,missK:-1,missT:0,boost:0,airAnim:0,airGesture:null,skl:{left:0,cd:0},dodge:0,poke:0}}
+  return{team:t,k:t+':'+id,role:ROLE[i],id,n:d.n,st:d.st,tr:d.tr,sk:d.sk,hs:d.hs,hc:d.hc,ey:d.ey,ac:d.ac,acc:d.acc,str:d.str,line:d.line,tier:d.t,hx:x,hy:y,x,y,vx:0,vy:0,fx:t?-1:1,fy:0,cd:0,kc:0,human:false,stam:1,hold:0,th:0,dx:0,dy:0,ph:0,run:0,rx:0,ry:0,sl:0,stun:0,hit:false,missK:-1,missT:0,boost:0,airAnim:0,airGesture:null,skl:{left:0,cd:0},dodge:0,poke:0}}
 const busy=p=>p.sl>0||p.stun>0;
 function slide(p,tx,ty){if(p.cd>0||busy(p))return;const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1;p.fx=dx/d;p.fy=dy/d;const v=gkp(p)?420:326+p.st[3]*15;p.vx=p.fx*v;p.vy=p.fy*v;p.sl=.34;p.cd=tcd(p);S.log.slide[p.team]++;p.hit=false;if(S.ball.owner===p)S.ball.owner=null;sfx('slide',p.x)}
 function pop(p){const b=S.ball;b.owner=null;b.z=0;b.vz=0;b.vx=p.fx*235+(Math.random()-.5)*70;b.vy=p.fy*235+(Math.random()-.5)*70;b.last=p;b.kid++;b.fire=false;b.glow=null;b.finish=null;b.shotBy=null;b.passTo=null;b.deflected=false;sfx('tackle',b.x)}
