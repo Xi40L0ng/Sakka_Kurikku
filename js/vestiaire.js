@@ -43,6 +43,9 @@ const initials=n=>n.split(/\s+/).map(w=>w[0]).join('').slice(0,3).toUpperCase();
 const crest=c=>c.logo?`<img class="crest logo" src="${c.logo}" alt="">`:`<svg class="crest" viewBox="0 0 100 116" aria-hidden="true"><path d="M50 3 92 16v38c0 30-19 50-42 59C27 104 8 84 8 54V16Z" fill="${c.col}" stroke="${c.ink||'#fff'}" stroke-width="5"/>
   <path d="M8 44h84v18H8z" fill="${c.dk}" opacity=".85"/><text x="50" y="58" text-anchor="middle" font-size="15" font-weight="800" fill="#fff" font-family="M PLUS Rounded 1c,sans-serif">${initials(c.name)}</text>
   <text x="50" y="36" text-anchor="middle" font-size="22" fill="#fff">${c.emb||'★'}</text><text x="50" y="92" text-anchor="middle" font-size="18" fill="${c.ink||'#fff'}" opacity=".9">${c.emb2||''}</text></svg>`;
+// Réduit la police d'un nom de club trop long pour qu'il tienne sur une ligne.
+function fitTeamNames(){for(const el of document.querySelectorAll('#clubUI .tn')){el.style.fontSize='';let f=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth+1&&f>12){f-=1;el.style.fontSize=f+'px'}}}
+addEventListener('resize',()=>{if(!$('clubUI').hidden)fitTeamNames()});
 function teamCard(side){const id=side==='me'?cfg.club:cfg.vs,c=CLUB[id],st=starsOf(best5(id)),rt=clubRatings(id);
   return `<div class="tpanel"><h4>${side==='me'?'Toi':'Adversaire · IA'}</h4>
   <div class="tcard${c.ink?' light':''}" style="--cc:${c.cg?c.cg[0]:c.col};--cd:${c.cg?c.cg[1]:c.dk};color:${c.ink||'#fff'}"><button class="tarr" data-side="${side}" data-dir="-1" aria-label="Équipe précédente">◀</button>
@@ -56,7 +59,7 @@ function renderClub(){
   const c=CLUB[cfg.club],ln=lineup(cfg.sq)||best5(cfg.club),bench=c.ids.filter(id=>!ln.includes(id));
   if(clubStep==='teams'){$('clubUI').innerHTML=`<div class="tsel">${teamCard('me')}<span class="tvs">VS</span>${teamCard('vs')}</div>
     <p class="kitprev">${(()=>{const r=resolveKits(lookOf(cfg.club,0,cfg.kitMe),lookOf(cfg.vs,1,cfg.kitVs),cfg.club,cfg.vs);return r[2]==null?'':r[2]===2?'Couleurs trop proches : les deux équipes changeront de maillot.':`Couleurs trop proches : ${r[2]===0?'tu joueras':"l'adversaire jouera"} en maillot ${(r[2]===0?r[0]:r[1]).kit==='away'?'extérieur':'domicile'}.`})()}</p>
-    <div class="tact"><button class="ghost tplayers" id="toPlayers" type="button">Modifier les titulaires</button></div>`;return}
+    <div class="tact"><button class="ghost tplayers" id="toPlayers" type="button">Modifier les titulaires</button></div>`;fitTeamNames();return}
   $('clubUI').innerHTML=`<div class="pstep" style="--cc:${c.ink?c.dk:c.col};--cd:${c.dk}"><div class="ph"><button class="ghost" id="backTeams" type="button">← Équipes</button>
     <h3>${crest(c)}<span>${esc(c.name)}<em>${starTxt(starsOf(ln))}</em></span></h3></div>
     <p class="hint">Tes titulaires sont prêtes. Pour changer, touche une titulaire puis une remplaçante (gardienne avec gardienne).</p>
@@ -164,13 +167,13 @@ function paintMotion(canvas,name,frame){
 }
 let matchRules={difficulty:cfg.d,length:cfg.len};
 // Entraîneuse et ballon décalés à droite pour ne plus masquer Mei sur le banc.
-const ARRIVAL_BALL=[61.2, 86.61372954504586, 3.5462990019780616];
+const ARRIVAL_BALL=[64.2, 86.61372954504586, 3.5462990019780616];
 const arrivalPosition={
   tunnelIn:{x:28,y:98,size:55},
   tunnelOut:{x:53,y:72,size:27},
   sideline:{x:8,y:96,size:54},
-  wait:{x:50.5,y:90.7,size:53},
-  pickup:{x:54.1074,y:90.7,size:53}
+  wait:{x:52,y:90.7,size:53},
+  pickup:{x:57.1074,y:90.7,size:53}
 };
 function setArrivalPhase(phase){
   $('home').dataset.phase=phase;
@@ -278,13 +281,8 @@ function hideHome(){
   $('help').hidden=false;
   updateMatchAudio();
 }
-// Plein écran pour l'accueil (refusé sans bruit si le navigateur ou la page hôte ne le permet pas).
-function homeFull(on=!document.fullscreenElement){const d=document.documentElement;
-  try{if(on){const p=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):d.webkitRequestFullscreen?.();Promise.resolve(p).catch(()=>{})}else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}}
-document.addEventListener('fullscreenchange',()=>{const b=$('homeFull');if(b){b.textContent=document.fullscreenElement?'⤡':'⛶';b.title=document.fullscreenElement?'Quitter le plein écran':'Plein écran'}});
 async function enterStadium(){
   if($('home').hidden||$('home').dataset.phase!=='title')return;
-  homeFull(true);
   const ticket=++arrivalRun;
   setArrivalPhase('loading');
   if(!muted){homeAudio=true;ac();updateMatchAudio()}
@@ -399,7 +397,6 @@ async function visitFieldProp(mode){
 }
 function setupHome(){
   $('titleEnter').addEventListener('click',enterStadium);
-  $('homeFull').addEventListener('click',()=>homeFull());
   $('arrivalPlay').addEventListener('click',pickUpBall);
   $('arrivalBoard').addEventListener('click',()=>visitFieldProp('draft'));
   $('arrivalCup').addEventListener('click',()=>visitFieldProp('run'));
