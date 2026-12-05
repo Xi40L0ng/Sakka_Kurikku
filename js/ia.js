@@ -223,7 +223,7 @@ function ballPhys(dt,ig){const b=S.ball;
     S.fx.push({x:b.x+(Math.random()-.5)*11,y:b.y-b.z+(Math.random()-.5)*11,t:n,r:2+Math.random()*(colored?4.7:2.5),color:colored?.hot});
   }
 }
-function goal(t){if(S.state!=='play')return;const b=S.ball;S.log.goals.push({t,type:b.fromSet==='pen'&&b.shotBy?'pen':b.fromSet&&b.shotBy?'cf':b.fire||b.glow?'feu':b.finish||(b.shotBy?(Math.hypot(goalX(t)-b.shotBy.x,H/2-b.shotBy.y)>260?'loin':'normal'):'autre'),tier:b.shotBy?.tier||b.last?.tier||'?'});S.score[t]++;S.state='goal';S.msgT=3;
+function goal(t){if(S.state!=='play'||S.shootout)return;const b=S.ball;S.log.goals.push({t,type:b.fromSet==='pen'&&b.shotBy?'pen':b.fromSet&&b.shotBy?'cf':b.fire||b.glow?'feu':b.finish||(b.shotBy?(Math.hypot(goalX(t)-b.shotBy.x,H/2-b.shotBy.y)>260?'loin':'normal'):'autre'),tier:b.shotBy?.tier||b.last?.tier||'?'});S.score[t]++;S.state='goal';S.msgT=3;
   S.chatter.bubble=null;
   S.scorer=b.shotBy?.team===t?b.shotBy:b.last?.team===t?b.last:null;
   {const sc=S.scorer,min=Math.min(90,Math.floor((matchRules.length-S.t)/matchRules.length*90)+1);let as=null;
@@ -235,9 +235,12 @@ function goal(t){if(S.state!=='play')return;const b=S.ball;S.log.goals.push({t,t
   if(t===0){const n=S.combo;if(b.fire||n>=2){S.style+=300*Math.max(1,n);S.sub=b.fire?`But enflammé${n>=2?' · combo x'+n:''} !`:`But combo x${n} !`}else S.style+=100;
     if(S.score[0]-S.score[1]>=3&&!S.mercyAsked){S.mercyAsked=true;S.askMercy=true}}
   S.combo=0;S.fire=0;if(S.side1){S.side1.combo=0;S.side1.fire=0}S.cut=null;S.sp=null;b.penOutcome=null;S.next=1-t;b.owner=null;S.shake=.5;hud();sfxGoal(t===0)}
-function endMatch(){if(S.ended)return;if(NET.on)return netEnd();S.ended=true;running=false;sfx('final');updateMatchAudio();const[a,c]=S.score,r=a>c?'v':a<c?'d':'n',prevBest=cfg.bestStyle;cfg.rec[r]++;cfg.bestStyle=Math.max(cfg.bestStyle,S.style);save();
+function endMatch(){if(S.ended)return;if(NET.on)return netEnd();S.ended=true;running=false;sfx('final');updateMatchAudio();const[a,c]=S.score,r=S.shootout?(S.shootout.sc[0]>S.shootout.sc[1]?'v':'d'):a>c?'v':a<c?'d':'n',prevBest=cfg.bestStyle;cfg.rec[r]++;cfg.bestStyle=Math.max(cfg.bestStyle,S.style);save();
   renderEnd(r,S.style>0&&S.style>prevBest);
-  recTxt();$('end').hidden=false}
+  recTxt();$('end').hidden=false;
+  if(LAST_MODE==='run'&&cfg.run){const so=S.shootout,won=so?so.sc[0]>so.sc[1]:a>c,sc=`${a}-${c}${so?`, ${so.sc[0]}-${so.sc[1]} aux tirs au but`:''}`;
+    runAfterMatch(won,sc);$('again').hidden=true;$('toSquad').textContent=cfg.run.over?'Voir la fin du tournoi':'Continuer le tournoi';
+    $('rec2').textContent=won?(cfg.run.over==='won'?'🏆 Coupe Sakura remportée !':'Qualifiées pour le tour suivant : +600 ¥.'):'Éliminées. Le tournoi s\'arrête là.'}}
 
 // ---------- plan collectif ----------
 const goalX=t=>t?0:W,ownGoalX=t=>t?W:0;

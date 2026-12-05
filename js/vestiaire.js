@@ -16,7 +16,7 @@ function renderGrid(){const f=cfg.f,club=cfg.mode==='club',list=(club?CLUB[cfg.c
     paintP(canvas, canvas.dataset.p);
     cardPortraitResize.observe(canvas);
   });
-  $('fSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===f)));$('fSeg').hidden=club}
+  $('fSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.f===f)));$('fSeg').hidden=cfg.mode!=='draft'}
 function renderSquad(){const tot=cfg.sq.reduce((s,id)=>s+cost(id),0),g=cfg.sq.filter(id=>DB[id].gk).length,f=cfg.sq.length-g,ln=lineup(cfg.sq);
   $('bud').textContent=tot;$('budBar').style.width=Math.min(100,tot/BUDGET*100)+'%';$('budget').classList.toggle('over',tot>BUDGET);
   const order=ln||[...cfg.sq.filter(id=>DB[id].gk),...cfg.sq.filter(id=>!DB[id].gk)],lab=ln?['Gardienne','Défenseuse','Milieu','Milieu','Attaquante']:null;
@@ -65,12 +65,15 @@ function renderClub(){
 // Titulaires par défaut : les 5 meilleures, gardées ensuite pour chaque équipe.
 function ensureStarters(){if(squadProblem(cfg.sq,cfg.club)){cfg.sq=[...best5(cfg.club)];cfg.sqs[cfg.club]=[...cfg.sq];save()}}
 function renderMode(){
-  const club=cfg.mode==='club',players=club&&clubStep==='players';
+  const club=cfg.mode==='club',players=club&&clubStep==='players',run=cfg.mode==='run';
+  $('runUI').hidden=!run;
   $('mSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===cfg.mode)));
   $('budget').hidden=club;$('clubUI').hidden=!club;$('slots').hidden=club;$('grid').hidden=club;if(club)$('fSeg').hidden=true;$('opts').hidden=false;
   $('squadNote').textContent=!club?'Une gardienne et quatre joueuses de champ. Les postes se placent tout seuls : la meilleure tacleuse en défense, la meilleure frappeuse en pointe.':
     players?'Les postes se placent tout seuls selon les qualités de chacune.':"Choisis ton équipe et celle d'en face avec les flèches, puis lance le match : les 5 meilleures sont titulaires. La force est notée sur ces 5 joueuses.";
   if(club){if(squadProblem(cfg.sq,cfg.club))ensureStarters();renderClub()}
+  if(run){$('budget').hidden=true;$('slots').hidden=true;$('grid').hidden=true;$('fSeg').hidden=true;$('opts').hidden=true;$('clubUI').hidden=true;
+    $('squadNote').textContent='Mode tournoi : emmène Ganbare United le plus loin possible. Une défaite et la partie s\'arrête.';if(typeof renderRun==='function')renderRun()}
 }
 function switchSquad(fn){cfg.sqs[sqKey()]=[...cfg.sq];fn();cfg.sq=[...(cfg.sqs[sqKey()]||[])];if(cfg.mode==='club')ensureStarters();swapSel=null;save();renderGrid();renderSquad()}
 $('mSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b&&b.dataset.m!==cfg.mode){clubStep='teams';switchSquad(()=>cfg.mode=b.dataset.m)}});
@@ -101,17 +104,18 @@ function showIntro(mode=LAST_MODE){
   hideHome();
   if(NET.on){matchRules={difficulty:'mp',length:NET.len};diff=DIFF.mp;OPP=NET.opp;MINE=NET.mine;setLooks(NET.myClub,NET.oppClub,NET.role==='guest'?1:0,NET.myKit,NET.oppKit)}
   else{matchRules={difficulty:cfg.d,length:cfg.len};diff=DIFF[matchRules.difficulty]||DIFF.normal;
-    if(mode==='club'){MINE=lineup(cfg.sqs[cfg.club]||[])||best5(cfg.club);OPP=best5(cfg.vs);setLooks(cfg.club,cfg.vs,0,cfg.kitMe,cfg.kitVs)}
+    if(mode==='run'&&cfg.run){const st=RUN_STAGES[cfg.run.stage];matchRules.difficulty=st.diff;diff=DIFF[st.diff];MINE=runLineup();OPP=st.ids();setLooks('ganbare',st.club,0,'home','home')}
+    else if(mode==='club'){MINE=lineup(cfg.sqs[cfg.club]||[])||best5(cfg.club);OPP=best5(cfg.vs);setLooks(cfg.club,cfg.vs,0,cfg.kitMe,cfg.kitVs)}
     else{MINE=lineup(cfg.sqs.draft||[]);OPP=aiSquad(diff.bud,cfg.sqs.draft||[]);setLooks(null,null)}}
   const mine=MINE;
   S_STARS=[starsOf(mine),starsOf(OPP)];
   const logoOf=t=>{const c=CLUBS.find(x=>x.name===TEAM[t].name);return c&&c.logo?`<img class="vslogo" src="${c.logo}" alt="">`:''};
-  const col=(ids,t)=>`<div>${logoOf(t)}<h3 style="color:${TEAM[t].col}">${TEAM[t].name}</h3><p class="vstar" title="${String(S_STARS[t]).replace('.',',')} étoiles sur 5">${starTxt(S_STARS[t])}</p><ol>${ids.map((id,i)=>`<li class="t-${DB[id].t}">${miniFace(id)}<span>${esc(DB[id].n)} <small class="player-role"><span class="rib">${TIER[DB[id].t].n}</span> · ${['G','D','M','M','A'][i]}</small></span></li>`).join('')}</ol></div>`;
+  const col=(ids,t)=>`<div>${logoOf(t)}<h3 style="color:${tcolDark(t)}">${TEAM[t].name}</h3><p class="vstar" title="${String(S_STARS[t]).replace('.',',')} étoiles sur 5">${starTxt(S_STARS[t])}</p><ol>${ids.map((id,i)=>`<li class="t-${DB[id].t}">${miniFace(id)}<span>${esc(DB[id].n)} <small class="player-role"><span class="rib">${TIER[DB[id].t].n}</span> · ${['G','D','M','M','A'][i]}</small></span></li>`).join('')}</ol></div>`;
   const gap=S_STARS[0]-S_STARS[1],weak=gap<0?0:1;
   $('vs').innerHTML=col(mine,0)+'<span class="v">VS</span>'+col(OPP,1);
   $('kitNote').hidden=!KIT_NOTE;$('kitNote').textContent=KIT_NOTE;
   $('udog').hidden=Math.abs(gap)<UNDERDOG_GAP;$('udog').textContent=Math.abs(gap)>=UNDERDOG_GAP?`Underdog : ${TEAM[weak].name} ${vb(weak,'part','partent')} avec ${String(Math.abs(gap)).replace('.',',')} étoile${Math.abs(gap)>1?'s':''} de retard.`:'';
-  $('squad').hidden=true;$('stadium').hidden=false;S=null;resize();newMatch();running=false;updateMatchAudio();['end','pause','mercy','netov'].forEach(i=>$(i).hidden=true);$('intro').hidden=false;if(NET.on)netIntro();else netIntroOff()}
+  $('squad').hidden=true;$('stadium').hidden=false;S=null;resize();newMatch();running=false;updateMatchAudio();['end','pause','mercy','netov'].forEach(i=>$(i).hidden=true);$('intro').hidden=false;if(NET.on)netIntro();else netIntroOff();if(mode==='run'&&cfg.run){$('introTitle').textContent='Coupe Sakura · '+RUN_STAGES[cfg.run.stage].name;$('toSquad').textContent='Retour au tournoi'}}
 function start(){if(NET.role==='guest'||NET.gone)return;ac();$('intro').hidden=true;charge=0;mouse.down=false;newMatch();running=true;if(NET.role==='host')netStartHost();updateMatchAudio()}
 function toSquad(){leaveFull();if(NET.room)netLeave();running=false;hideHome();updateMatchAudio();
   homeView='team';$('squad').dataset.view=homeView;$('squadTitle').textContent='Vestiaire';$('squadNote').hidden=false;if(S)S.paused=false;['end','pause','mercy','intro'].forEach(i=>$(i).hidden=true);$('stadium').hidden=true;$('squad').hidden=false;renderSquad();renderGrid();recTxt()}

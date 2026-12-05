@@ -34,6 +34,10 @@ const vb=(t,sing,pl)=>plur(t)?pl:sing;
 function lookOf(club,side,kit='home'){const c=club&&CLUB[club]?CLUB[club]:LOOK_DEFAULT[side],k=kit==='away'&&c.away?c.away:c;
   return{name:c.name,col:k.col,dk:k.dk,gk:k.gk||c.gk,gkd:k.gkd||c.gkd,kit:kit==='away'&&c.away?'away':'home'}}
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+// Couleur d'équipe lisible en texte : sur fond clair, un maillot blanc s'écrit avec sa couleur sombre (et l'inverse sur fond sombre).
+const lum=h=>{const[r,g,b]=rgb(h);return r*.3+g*.59+b*.11};
+const tcol=t=>lum(TEAM[t].col)>200?TEAM[t].dk:TEAM[t].col;
+const tcolDark=t=>lum(TEAM[t].col)<60?TEAM[t].dk:TEAM[t].col;
 const kitClash=(a,b)=>{const x=rgb(a.col),y=rgb(b.col);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])<140};
 // Deux maillots trop proches : le camp 1 (l'IA, ou l'invité en ligne) change de maillot, sinon le camp 0.
 function resolveKits(a,b,ca,cb){
@@ -69,7 +73,7 @@ function newMatch(){
     chatter:{left:7+Math.random()*5,bubble:null,used:new Set(),last:null},
     mercyAsked:NET.on,askMercy:false,side1:NET.on?{buf:null,lastPass:null,swT:0,fire:0,combo:0,comboT:0,ud:0,style:0,best:0,ot:0,containing:false,humanSprint:null}:null,combo:0,comboT:0,fire:0,style:0,best:0,ud:0,ot:0,sub:'',aiSprint:{runner:null,left:0,cooldown:0},aiSprint0:{runner:null,left:0,cooldown:0},
     log:{slide:[0,0],slideWin:[0,0],poke:[0,0],pokeWin:[0,0],shots:[0,0],saves:[0,0],goals:[],poss:[0,0],onT:[0,0],stops:[0,0],pl:{},scorers:[]},plan:[{left:0,att:null},{left:0,att:null}],blk:[{left:0,asg:null},{left:0,asg:null}],teamSpd:[{v:0,left:0},{v:0,left:0}],cards:{},skillFx:[],sp:null,airLab:null,containing:false};
-  kickoff(0);hud();
+  kickoff(0);if(!NET.on&&typeof LAST_MODE!=='undefined'&&LAST_MODE==='run'&&cfg.run){runApplyMatch();S.mercyAsked=true}hud();
 }
 function kickoff(t){
   Object.assign(S,{slowLeft:0,slowKid:null,headMoment:null,frameHit:null,humanSprint:null});

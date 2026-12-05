@@ -299,3 +299,34 @@ html.tm .ov .card{zoom:.74}
 .crest.logo{width:118px;height:118px;object-fit:contain;filter:drop-shadow(0 3px 2px rgba(0,0,0,.3))}
 .pstep h3 .crest.logo{width:52px;height:52px}
 .vslogo{display:block;width:72px;height:72px;object-fit:contain;margin:0 auto 4px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+/* ----- tournoi ----- */
+.runui{margin-bottom:14px;color:#1d3a52}
+.rn-intro{padding:18px 20px;border-radius:20px;background:linear-gradient(160deg,#fff,#ffe9f1);box-shadow:0 3px 0 #e8b8cc}
+.rn-intro h3{margin:0 0 8px;font:800 24px "M PLUS Rounded 1c",sans-serif}.rn-intro p{margin:0 0 12px}
+.rn-intro.won{background:linear-gradient(160deg,#fffbe6,#ffe27a)}.rn-intro.lost{background:linear-gradient(160deg,#fff,#e9eef3)}
+.rn-eff{color:#7a4a00;font-weight:700;font-size:14px}
+.rn-head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:10px 14px;border-radius:16px;background:#fff;box-shadow:0 3px 0 #b9dcef;margin-bottom:12px;font-size:15px}
+.rn-roster{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.rn-p{position:relative;display:grid;justify-items:center;opacity:.6}.rn-p.xi{opacity:1}
+.rn-p img{width:38px;height:38px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px #d6e6f2}.rn-p.xi img{box-shadow:0 0 0 2px #1b1b1f}
+.rn-p i{display:block;height:4px;border-radius:2px;background:#5fc24a;margin-top:2px;max-width:38px}
+.rn-p em{position:absolute;top:-6px;right:-8px;font-style:normal;font-size:10px;font-weight:800;background:#ffd23f;border-radius:99px;padding:0 4px}
+.rn-map{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rn-stage{padding:10px;border-radius:16px;background:rgba(255,255,255,.55);opacity:.55}.rn-stage.cur{opacity:1;background:#fff;box-shadow:0 3px 0 #b9dcef}.rn-stage.past{opacity:.75}
+.rn-stage h4{margin:0 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
+.rn-steps{display:flex;gap:8px;align-items:center}.rn-col{display:grid;gap:6px;flex:1}
+.rn-node{display:grid;justify-items:center;gap:2px;padding:8px 4px;border-radius:12px;border:2px solid #d6e6f2;background:#f7fbff;font-size:22px;font-family:inherit;color:#1d3a52;cursor:default}
+.rn-node small{font-size:11px;font-weight:700}
+.rn-node.on{border-color:#ffb21e;background:#fff6dc;cursor:pointer;box-shadow:0 3px 0 #e0a400}.rn-node.on:hover{transform:translateY(-2px)}
+.rn-node.chosen{border-color:#5fc24a;background:#eaffe2}.rn-node:disabled:not(.chosen){filter:grayscale(.6)}
+.rn-node.match{min-height:100%}
+.rn-panel{margin-top:12px;padding:16px 18px;border-radius:18px;background:#fff;box-shadow:0 3px 0 #b9dcef}
+.rn-panel h3{margin:0 0 8px;font:800 20px "M PLUS Rounded 1c",sans-serif}.rn-panel p{margin:0 0 10px}
+.rn-ch,.rn-ev{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.rn-c,.rn-e{display:flex;gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:14px;border:2px solid #d6e6f2;background:#f7fbff;font-family:inherit;cursor:pointer}
+.rn-e{display:grid;gap:4px}.rn-c img{width:44px;height:44px;border-radius:50%}
+.rn-c b,.rn-e b{display:block;color:#1d232b}.rn-c small,.rn-e small{color:#5a7a92;font-weight:700}
+.rn-c:hover:not(:disabled),.rn-e:hover:not(:disabled){border-color:#ffb21e;background:#fff6dc}
+.rn-c:disabled,.rn-e:disabled{opacity:.45;cursor:not-allowed}
+.rn-skip,.rn-quit{margin-top:10px}.rn-hint{margin:12px 0 0;color:#2f5a7a}
+@media(max-width:760px){.rn-map{grid-template-columns:1fr}}

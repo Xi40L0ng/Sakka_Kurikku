@@ -115,7 +115,8 @@ function update(dt,realDt=dt){
   if(S.state==='goal'){S.msgT-=dt;ballPhys(dt,true);if(S.msgT<=0){S.state='play';kickoff(S.next);if(S.askMercy){S.askMercy=false;S.paused=true;$('mercyP').textContent=`Tu mènes ${S.score[0]} à ${S.score[1]}. Tu peux arrêter et empocher la victoire, ou continuer pour soigner la différence de buts et tes points de style.`;$('mercy').hidden=false}}return}
   if(S.freeze>0){S.freeze-=dt;if(S.freeze<=0)sfx('whistle');shootReq=passReq=slideReq=false;if(NET.on){const g=NET.gin;g.shootReq=g.passReq=g.slideReq=false;NET.pendingSw=false}return}
   if(S.state==='set'){updateSet(dt);return}
-  S.t-=dt;if(S.t<=0){S.t=0;hud();return endMatch()}
+  if(S.shootout){shootoutStep(dt);return}
+  S.t-=dt;if(S.t<=0){S.t=0;hud();if(LAST_MODE==='run'&&!NET.on&&S.score[0]===S.score[1]&&!S.shootout)return startShootout();return endMatch()}
   humanStep(dt,realDt);if(NET.on)withGuest(()=>humanStep(dt,realDt));
 
   if(b.owner)S.log.poss[b.owner.team]+=dt;
@@ -223,4 +224,4 @@ function penCheck(){const b=S.ball;if(!b.penOutcome||b.owner)return;const gl=goa
   if(b.penOutcome==='save'&&Math.abs(b.x-gl)<42){const k=S.P.find(q=>gkp(q)&&q.team!==(b.shotBy?b.shotBy.team:0));if(k)keeperStop(k);b.vx*=-.35;b.vy=(Math.random()-.5)*300;b.penOutcome=null;b.shotBy=null;b.kid++;say('Arrêt !',b.x,b.y-30);sfx('save',b.x)}
   else if(Math.hypot(b.vx,b.vy)<120)b.penOutcome=null}
 function hud(){$('sA').textContent=S.score[0];$('sB').textContent=S.score[1]}
-function clock(){const t=Math.floor((matchRules.length-S.t)/matchRules.length*5400),s=`${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;if(s!==lastClk){lastClk=s;$('clk').textContent=s}}
+function clock(){if(S.shootout){const s=`TAB ${S.shootout.sc[0]}-${S.shootout.sc[1]}`;if(s!==lastClk){lastClk=s;$('clk').textContent=s}return}const t=Math.floor((matchRules.length-S.t)/matchRules.length*5400),s=`${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;if(s!==lastClk){lastClk=s;$('clk').textContent=s}}

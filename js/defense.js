@@ -60,7 +60,7 @@ function penKick(p,c,tx,ty){
   const base=saveP(k,700)*(k.team?diff.save:1);
   const saved=guess===side?Math.random()<clamp(.25+base*.55+(c<.35?.2:0),.15,.9):Math.random()<.04;
   launchShot(p,tx,ty,(560+c*420)*fp(p),(.05+.08*c)*fa(p),null,c,false);
-  S.ball.penOutcome=saved?'save':'goal';
+  S.ball.penOutcome=saved?'save':'goal';if(S.shootout)soRecord(p,!saved);
   if(guess){k.vx=0;k.vy=guess*390;k.sl=.32;k.cd=1}
   endSet();
 }
@@ -228,16 +228,18 @@ function renderEnd(r,record){
     return li};
   const rows=[['Possession',pos,100-pos,'%'],['Tirs',L.shots[0],L.shots[1]],['Tirs cadrés',L.onT[0],L.onT[1]],['Arrêts',L.stops[0],L.stops[1]],
     ['Tacles réussis',L.slideWin[0]+L.pokeWin[0],L.slideWin[1]+L.pokeWin[1]],['Fautes',(S.foulsBy||[0,0])[0],(S.foulsBy||[0,0])[1]]];
-  const bars=rows.map(([l,x,y,u=''])=>{const t2=(x+y)||1;return`<div class="sr"><b>${x}${u}</b><span>${l}</span><b>${y}${u}</b><i><u style="width:${x/t2*100}%;background:${TEAM[0].col}"></u><u style="width:${y/t2*100}%;background:${TEAM[1].col}"></u></i></div>`}).join('');
+  const bars=rows.map(([l,x,y,u=''])=>{const t2=(x+y)||1;return`<div class="sr"><b>${x}${u}</b><span>${l}</span><b>${y}${u}</b><i><u style="width:${x/t2*100}%;background:${tcol(0)}"></u><u style="width:${y/t2*100}%;background:${tcol(1)}"></u></i></div>`}).join('');
+  if(S.shootout){const[x,y]=S.shootout.sc;r=x>y?'v':'d'}
   const title={v:'VICTOIRE !',n:'MATCH NUL',d:'DÉFAITE'}[r],badges=endBadges(r);
+  if(S.shootout)badges.unshift(['🥅',`${r==='v'?'Victoire':'Défaite'} aux tirs au but ${S.shootout.sc[0]}-${S.shootout.sc[1]}`]);
   const sub=NET.on?{v:'Victoire en ligne, bien joué !',n:'Égalité parfaite, revanche ?',d:'Ton adversaire a été plus réaliste cette fois.'}[r]:{v:`${TEAM[0].name} ${vb(0,"s'impose","s'imposent")} face ${plur(1)?'aux '+TEAM[1].name.slice(4):'à '+TEAM[1].name} (niveau ${matchRules.difficulty}).`,n:'Rien n\'est joué, à la revanche !',d:`${TEAM[1].name} ${vb(1,'a été plus réaliste','ont été plus réalistes')} cette fois.`}[r];
   const conf=r==='v'&&!RM?Array.from({length:42},(_,i)=>`<span style="left:${(i*37)%100}%;background:${['#ffd23f','#ff5a3c','#3fb6ff','#7ddf5a','#ff8fc0','#b89cf0'][i%6]};animation-delay:${(i%14)*.12}s;animation-duration:${2.4+(i%5)*.35}s"></span>`).join(''):'';
   $('endBody').innerHTML=`<div class="conf" aria-hidden="true">${conf}</div>
   <div class="eh r-${r}"><h2>${title}</h2>${badges.length?`<div class="ebadge">${badges.map(([i,t])=>`<span><i aria-hidden="true">${i}</i>${esc(t)}</span>`).join('')}</div>`:''}<p>${sub}</p></div>
-  <div class="esc"><div class="et"><h3 style="color:${TEAM[0].col}">${TEAM[0].name}</h3><ul>${scorers(0)}</ul></div><div class="es">${a}<em>–</em>${c}</div><div class="et r"><h3 style="color:${TEAM[1].col}">${TEAM[1].name}</h3><ul>${scorers(1)}</ul></div></div>
+  <div class="esc"><div class="et"><h3 style="color:${tcol(0)}">${TEAM[0].name}</h3><ul>${scorers(0)}</ul></div><div class="es">${a}<em>–</em>${c}</div><div class="et r"><h3 style="color:${tcol(1)}">${TEAM[1].name}</h3><ul>${scorers(1)}</ul></div></div>
   <div class="eb">
-    <div class="mvp"><span class="lab">Joueuse du match</span><div class="ph" style="border-color:${TEAM[0].col}"><img alt="" src="${img}"></div><h3>${esc(mvp.n)}</h3><q>${esc(mvp.line)}</q>
+    <div class="mvp"><span class="lab">Joueuse du match</span><div class="ph" style="border-color:${tcol(0)}"><img alt="" src="${img}"></div><h3>${esc(mvp.n)}</h3><q>${esc(mvp.line)}</q>
       <div class="mc">${(chips.length?chips:['Partout sur le terrain']).map(t=>`<span>${t}</span>`).join('')}</div></div>
-    <div class="stt"><h4><span style="color:${TEAM[0].col}">${TEAM[0].name}</span><span style="color:${TEAM[1].col}">${TEAM[1].name}</span></h4>${bars}
+    <div class="stt"><h4><span style="color:${tcol(0)}">${TEAM[0].name}</span><span style="color:${tcol(1)}">${TEAM[1].name}</span></h4>${bars}
       <div class="sty"><div><b>${S.style}</b>Points de style${record?'<em>Record !</em>':''}</div><div><b>x${S.best}</b>Meilleur combo</div><div><b>${S.ud}</b>Une-deux</div><div><b>${S.ot}</b>Gestes en une touche</div></div></div>
   </div>`}

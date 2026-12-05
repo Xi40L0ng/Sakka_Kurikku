@@ -27,6 +27,7 @@ js/                 le code, chargé dans cet ordre :
   vestiaire.js        vestiaire, intro, arrivée du coach
   en-ligne.js         salons, flux du match, PeerJS hors claude.ai
   tactile.js          téléphone : plein écran paysage, joystick, boutons, visée assistée
+  campagne.js         mode Tournoi : Coupe Sakura (3 matchs, cases, événements, tirs au but)
 img/                portraits, visages, intro, animation du coach
 audio/              musiques du menu et du match
 ```

@@ -64,13 +64,14 @@ const cost=id=>TIER[DB[id].t].c;
 const CLUBS=[
   {id:'orages',logo:'img/clubs/orages.webp',name:'Tenki Blue Diamonds',emb:'◆',emb2:'☁',tag:'Côté météo',col:'#2f5bea',dk:'#17318f',away:{col:'#f2f5ff',dk:'#2f5bea',gk:'#e0485a',gkd:'#8a1e2c'},gk:'#ffc21a',gkd:'#a87800',ids:['yun','sor','mae','lou','aka','mik','yuk']},
   {id:'gourmandes',logo:'img/clubs/gourmandes.webp',name:'Wagashi Kyoto',emb:'✿',emb2:'🍡',tag:'Côté gourmand et jardin',away:{col:'#8cbf4a',dk:'#3f6a1e',gk:'#9b5cff',gkd:'#5b2fb0'},col:'#ff6fae',dk:'#b03a72',gk:'#5fc24a',gkd:'#2f7a22',ids:['chl','ros','han','ine','zoe','pau','rei']},
-  {id:'ganbare',logo:'img/clubs/ganbare.webp',name:'Ganbare United',tag:'Côté cœur vaillant',ink:'#1b1b1f',cg:['#ffffff','#b9bac4'],emb:'✊',emb2:'♥',col:'#f4f4f4',dk:'#1b1b1f',away:{col:'#1f1f24',dk:'#f4f4f4',gk:'#2fc4a8',gkd:'#147a66'},gk:'#ff9f1c',gkd:'#a85a00',ids:['cla','suz','tin','nao','mei','fif']}];
+  {id:'ganbare',logo:'img/clubs/ganbare.webp',name:'Ganbare United',tag:'Côté cœur vaillant',ink:'#1b1b1f',cg:['#ffffff','#b9bac4'],emb:'✊',emb2:'♥',col:'#f4f4f4',dk:'#1b1b1f',away:{col:'#1f1f24',dk:'#f4f4f4',gk:'#2fc4a8',gkd:'#147a66'},gk:'#ff9f1c',gkd:'#a85a00',ids:['cla','suz','tin','nao','mei','fif']},
+  {id:'shimokita',name:'Shimokita Neighbors',tag:'Le club du quartier',emb:'🏮',emb2:'♪',col:'#7a5cff',dk:'#3d2a99',away:{col:'#ffe066',dk:'#7a5cff'},gk:'#3fd06a',gkd:'#1d7a39',ids:['lea','jad','nin','emi','pau']}];
 const CLUB=Object.fromEntries(CLUBS.map(c=>[c.id,c]));
 
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const cfg={kitMe:'home',kitVs:'home',mode:'draft',club:'orages',vs:'gourmandes',sqs:{},d:'normal',len:180,tac:'eq',f:'all',sq:[],rec:{v:0,n:0,d:0},bestStyle:0,sound:true};
+const cfg={run:null,runWins:0,kitMe:'home',kitVs:'home',mode:'draft',club:'orages',vs:'gourmandes',sqs:{},d:'normal',len:180,tac:'eq',f:'all',sq:[],rec:{v:0,n:0,d:0},bestStyle:0,sound:true};
 try{const s=JSON.parse(localStorage.getItem('clic-frappe3')||'{}');for(const k in cfg)if(s[k]!=null)cfg[k]=s[k];cfg.sq=cfg.sq.filter(id=>DB[id])}catch(e){}
-if(!CLUB[cfg.club])cfg.club=CLUBS[0].id;if(!CLUB[cfg.vs])cfg.vs=CLUBS[1].id;if(cfg.mode!=='club')cfg.mode='draft';
+if(!CLUB[cfg.club])cfg.club=CLUBS[0].id;if(!CLUB[cfg.vs])cfg.vs=CLUBS[1].id;if(!['club','run'].includes(cfg.mode))cfg.mode='draft';
 if(!cfg.sqs||typeof cfg.sqs!=='object')cfg.sqs={};if(!Array.isArray(cfg.sqs.draft))cfg.sqs.draft=cfg.mode==='draft'?[...cfg.sq]:[];
 for(const k in cfg.sqs)cfg.sqs[k]=Array.isArray(cfg.sqs[k])?cfg.sqs[k].filter(id=>DB[id]&&(k==='draft'||CLUB[k]?.ids.includes(id))):[];
 if(cfg.mode==='club')cfg.sq=[...(cfg.sqs[cfg.club]||[])];
