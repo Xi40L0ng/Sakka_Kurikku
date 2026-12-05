@@ -300,6 +300,7 @@ async function enterStadium(){
   await animateArrival(RM?0:45,ticket,()=>{stage.dataset.location='tunnel'});
   await walkArrival(arrivalPosition.tunnelIn,arrivalPosition.tunnelOut,2850,ticket);
   if(ticket!==arrivalRun)return;
+  fieldBackdrop();
   stage.dataset.location='field';
   setCoach(arrivalPosition.sideline,WALK_IDLE);
   if(!RM)$('arrivalCoach').animate([{opacity:0},{opacity:1}],{duration:480,easing:'ease-out'});
@@ -309,7 +310,14 @@ async function enterStadium(){
   if(ticket!==arrivalRun)return;
   showArrivalField();
 }
+// Le terrain d'accueil évolue avec les résultats : tribunes vides, puis des supportrices (5 victoires), puis les bannières de la Coupe Sakura (1 coupe gagnée).
+const FIELD_IMG=['img/intro/terrain.webp','img/intro/terrain-public.webp','img/intro/terrain-coupe.webp'],FIELD_WINS=5;
+const fieldLevel=()=>(cfg.runWins||0)>=1?2:(cfg.rec?.v||0)>=FIELD_WINS?1:0;
+function fieldBackdrop(){const img=document.querySelector('.intro-field'),src=FIELD_IMG[fieldLevel()];if(img&&img.getAttribute('src')!==src)img.setAttribute('src',src)}
+function fieldNews(){const l=fieldLevel(),seen=cfg.homeLvl||0;if(l<=seen)return null;cfg.homeLvl=l;save();
+  return l===2?'La Coupe Sakura est à vous : le club a sorti les bannières !':'Les victoires attirent du monde : les tribunes se remplissent !'}
 function showArrivalField(){
+  fieldBackdrop();
   arrivedOnce=true;
   document.querySelector('.chalk-route').style.strokeDashoffset='';
   document.querySelector('.trophy-metal').removeAttribute('style');
@@ -319,7 +327,7 @@ function showArrivalField(){
   $('arrivalBall').style.visibility='';setArrivalBall(...ARRIVAL_BALL);
   setCoach(arrivalPosition.wait,MOTION_ATLASES.walk.count-1);
   setArrivalPhase('field');
-  $('arrivalCaption').textContent='Choisis ton mode sur le terrain.';
+  $('arrivalCaption').textContent=fieldNews()||'Choisis ton mode sur le terrain.';
   $('arrivalPlay').hidden=false;
   $('arrivalPlay').focus({preventScroll:true});
 }
