@@ -82,11 +82,11 @@
   <p class="rec" id="rec"></p>
 </div></section>
 
-<div class="miniov" id="miniov" hidden><div class="mgc" role="dialog" aria-modal="true" aria-label="Petit boulot : videuse">
-  <div class="mgh"><b>💼 Videuse au Karaoké Neko</b><span id="mgWho"></span></div>
+<div class="miniov" id="miniov" hidden><div class="mgc" role="dialog" aria-modal="true" aria-label="Petit boulot">
+  <div class="mgh"><b id="mgTitle">💼 Petit boulot</b><span id="mgWho"></span></div>
   <div class="mgw"><canvas id="mc" width="880" height="550"></canvas>
     <div class="mgend" id="mgEnd" hidden><p id="mgRes"></p><button class="go" id="mgOk" type="button">Retour au tournoi</button></div></div>
-  <p class="mgt">Fauche les intrus à capuche (anneau rouge) avant la porte, laisse passer les clientes au ticket jaune. Souris : ta joueuse suit le curseur, clic = tacle glissé · Clavier : flèches/ZQSD + Espace · Téléphone : garde le doigt appuyé pour courir, touche brièvement pour tacler.</p>
+  <p class="mgt" id="mgRules"></p>
 </div></div>
 <div class="mpov" id="mpov" hidden><div class="card mpc" role="dialog" aria-modal="true" aria-labelledby="mpT">
   <h2 id="mpT">Match en ligne</h2>
@@ -160,6 +160,6 @@
 <script src="js/en-ligne.js"></script>
 <script src="js/tactile.js"></script>
 <script src="js/campagne.js"></script>
-<script src="js/videuse.js"></script>
+<script src="js/mini-jeux.js"></script>
 </body>
 </html>
