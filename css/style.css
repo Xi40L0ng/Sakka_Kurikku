@@ -330,3 +330,5 @@ html.tm .ov .card{zoom:.74}
 .rn-c:disabled,.rn-e:disabled{opacity:.45;cursor:not-allowed}
 .rn-skip,.rn-quit{margin-top:10px}.rn-hint{margin:12px 0 0;color:#2f5a7a}
 @media(max-width:760px){.rn-map{grid-template-columns:1fr}}
+
+.rn-lvl{display:flex;gap:6px;justify-content:center;margin:10px 0 4px}.rn-lvl button{padding:7px 16px;border-radius:999px;border:2px solid #ffffff40;background:#ffffff14;color:inherit;font-weight:700;cursor:pointer}.rn-lvl button.on{background:#ffd23f;color:#222;border-color:#ffd23f}.rn-d{font-size:.7em;opacity:.75;margin-left:6px}

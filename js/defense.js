@@ -23,7 +23,7 @@ function foul(p,o,behind){
   const pen=inBox({team:p.team,x:o.x,y:o.y});
   setPiece(pen?'pen':'fk',o.team,o.x,o.y);
 }
-function setPiece(type,team,x,y){
+function setPiece(type,team,x,y,force){
   const b=S.ball,dir=team?-1:1,gx=goalX(team);
   if(type==='pen'){x=gx-dir*84;y=H/2}
   x=clamp(x,34,W-34);y=clamp(y,24,H-24);
@@ -31,7 +31,7 @@ function setPiece(type,team,x,y){
   Object.assign(b,{owner:null,vx:0,vy:0,vz:0,z:0,x,y,fire:false,glow:null,finish:null,shotBy:null,passTo:null,deflected:false,penOutcome:null});
   breakCombo(1-team);if(S.side1){S.side1.buf=null;NET.gin.charge=0}
   const mates=S.P.filter(p=>p.team===team&&!gkp(p)),foes=S.P.filter(p=>p.team!==team&&!gkp(p));
-  const taker=type==='pen'?mates.reduce((a,c)=>c.st[1]>a.st[1]?c:a):mates.reduce((a,c)=>Math.hypot(c.x-x,c.y-y)<Math.hypot(a.x-x,a.y-y)?c:a);
+  const taker=force?force:type==='pen'?mates.reduce((a,c)=>c.st[1]>a.st[1]?c:a):mates.reduce((a,c)=>Math.hypot(c.x-x,c.y-y)<Math.hypot(a.x-x,a.y-y)?c:a);
   for(const p of S.P){p.vx=p.vy=0;p.sl=0;p.run=0;p.poke=0}
   if(type==='pen'){
     let i=0;for(const p of[...mates,...foes]){if(p===taker)continue;p.x=gx-dir*(BOX+26+(i%2)*34);p.y=H/2+(i-3)*44;i++}
@@ -72,7 +72,7 @@ function updateSet(dt){
     if(S.state!=='set')return;
     const take=()=>{const sp=S.sp,tk=sp.taker,b=S.ball;
     if(!tk.human)setCtrl(tk);
-    const ax=mouse.x-tk.x,ay=mouse.y-tk.y,am=Math.hypot(ax,ay);if(am>8){tk.fx=ax/am;tk.fy=ay/am}
+    const pen=sp.type==='pen',ax=(pen?goalX(0):mouse.x)-tk.x,ay=(pen?clamp(mouse.y,GT+6,GB-6):mouse.y)-tk.y,am=Math.hypot(ax,ay);if(am>8){tk.fx=ax/am;tk.fy=ay/am}
     if(shootReq){shootReq=false;const c=charge;charge=0;
       if(sp.type==='pen')penKick(tk,c,goalX(0),clamp(mouse.y,GT+6,GB-6));
       else{doShot(tk,c,null,mouse.x,mouse.y);endSet()}}
@@ -85,7 +85,7 @@ function updateSet(dt){
   if(sp.team===0&&AUTO){if(sp.t>1.3){if(sp.type==='pen')penKick(tk,.6,W,H/2+[-1,0,1][Math.random()*3|0]*(GH/2-16));else{const dg=Math.hypot(W-tk.x,H/2-tk.y);if(dg<300)launchShot(tk,W,H/2+(Math.random()-.5)*(GH-30),(800+Math.random()*120)*fp(tk),.24*fa(tk),null,.7,false);else{const m=best(tk,true);if(m)pass(tk,m);else kick(tk,W*.7,tk.y,700,.15)}endSet()}}}
   else if(sp.team===0){
     if(!tk.human)setCtrl(tk);
-    const ax=mouse.x-tk.x,ay=mouse.y-tk.y,am=Math.hypot(ax,ay);if(am>8){tk.fx=ax/am;tk.fy=ay/am}
+    const pen=sp.type==='pen',ax=(pen?goalX(0):mouse.x)-tk.x,ay=(pen?clamp(mouse.y,GT+6,GB-6):mouse.y)-tk.y,am=Math.hypot(ax,ay);if(am>8){tk.fx=ax/am;tk.fy=ay/am}
     if(shootReq){shootReq=false;const c=charge;charge=0;
       if(sp.type==='pen')penKick(tk,c,goalX(0),clamp(mouse.y,GT+6,GB-6));
       else{doShot(tk,c,null,mouse.x,mouse.y);endSet()}}

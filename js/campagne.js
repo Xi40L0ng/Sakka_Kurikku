@@ -2,12 +2,15 @@
 // Une partie = 3 matchs à élimination directe. Avant chaque match, deux étapes où l'on choisit entre deux cases.
 // Une défaite élimine ; un nul se joue aux tirs au but. Tout l'état de la partie vit dans cfg.run (sauvegardé).
 const RUN_STAGES=[
-  {name:'Quart de finale',club:'shimokita',diff:'normal',ids:()=>lineup(CLUB.shimokita.ids),
+  {name:'Quart de finale',club:'shimokita',ids:()=>lineup(CLUB.shimokita.ids),
     story:"Premier tour face au club du quartier. Elles frappent fort, mais leur gardienne laisse passer des choses."},
-  {name:'Demi-finale',club:'gourmandes',diff:'normal',ids:()=>best5('gourmandes'),
+  {name:'Demi-finale',club:'gourmandes',ids:()=>best5('gourmandes'),
     story:"Wagashi Kyoto t'attend, avec Rei Gaufrette dans les cages. Ici, il faudra marquer des buts propres."},
-  {name:'Finale',club:'orages',diff:'pro',ids:()=>best5('orages'),
+  {name:'Finale',club:'orages',ids:()=>best5('orages'),
     story:"La finale contre Tenki Blue Diamonds, les favorites. Personne ne vous attendait là."}];
+// Niveau choisi au départ : difficulté de l'IA pour le quart, la demie et la finale.
+const RUN_LVL={facile:{n:'Facile',d:['facile','facile','normal']},normal:{n:'Normal',d:['normal','normal','pro']},pro:{n:'Pro',d:['pro','pro','pro']}};
+const runDiff=()=>RUN_LVL[RUN()?.lvl||'normal'].d[RUN().stage];
 const RUN_START=['fif','cla','suz','tin','nao','mei'];
 const NODE={train:{ic:'🏋️',n:'Entraînement'},merc:{ic:'📝',n:'Mercato'},meet:{ic:'❓',n:'Rencontre'},rest:{ic:'🩹',n:'Repos'}};
 const TRAIN_GAIN=.5;
@@ -18,7 +21,7 @@ const fmt1=v=>String(Math.round(v*10)/10).replace('.',',');
 let RUN_OPEN=null;
 function runNew(){
   const types=Object.keys(NODE),map=RUN_STAGES.map(()=>[0,1].map(()=>shuffle(types).slice(0,2)));
-  cfg.run={stage:0,step:0,map,picked:[],gold:1000,morale:0,coh:0,roster:[...RUN_START],bonus:{},fatigue:{},next:{all:[0,0,0,0,0,0],by:{}},seen:[],
+  cfg.run={stage:0,step:0,map,picked:[],lvl:RUN_LVL[cfg.runLvl]?cfg.runLvl:'normal',gold:600,morale:0,coh:0,roster:[...RUN_START],bonus:{},fatigue:{},next:{all:[0,0,0,0,0,0],by:{}},seen:[],
     log:['Ganbare United reçoit une invitation pour la Coupe Sakura des petits clubs. Trois matchs, aucune seconde chance.'],over:null,lastScore:null};
   save();
 }
@@ -41,7 +44,7 @@ function runAfterMatch(won,score){
   for(const id of r.roster)r.fatigue[id]=xi.includes(id)?Math.min(.5,(r.fatigue[id]||0)+.25):Math.max(0,(r.fatigue[id]||0)-.15);
   r.next={all:[0,0,0,0,0,0],by:{}};r.lastScore=score;
   if(!won){r.over='lost';r.log.push(`Éliminées en ${st.name.toLowerCase()} (${score}).`);save();return}
-  r.gold+=600;r.log.push(`${st.name} gagnée (${score}) : +600 ¥.`);
+  const prize=[300,400,0][r.stage];r.gold+=prize;r.log.push(`${st.name} gagnée (${score})${prize?` : +${prize} ¥`:''}.`);
   if(r.stage>=RUN_STAGES.length-1){r.over='won';cfg.runWins=(cfg.runWins||0)+1}else{r.stage++;r.step=0}
   save();
 }
@@ -57,22 +60,22 @@ const EVENTS=[
   {id:'buffet',t:'Le buffet à volonté',x:who=>`Toute l'équipe veut aller manger dans un restaurant à volonté la veille du match. ${nm(who)} insiste particulièrement.`,
     c:[{l:"Inviter toute l'équipe",d:'−300 ¥ · Cohésion +2 · Vitesse −1 au prochain match',ok:()=>RUN().gold>=300,f:()=>{gold(-300);coh(2);addNext(0,-1);return'Soirée mémorable. Les estomacs, un peu moins.'}},
        {l:'Refuser catégoriquement',d:'Moral −1',f:()=>{mor(-1);return'Ambiance glaciale dans le bus du retour.'}},
-       {l:'Inscrire {who} au concours de mangeurs',d:"50 % de chances de gagner 600 ¥, sinon {who} sera fatiguée",f:who=>Math.random()<.5?(gold(600),`${nm(who)} engloutit 42 gyozas et rapporte 600 ¥ !`):(RUN().fatigue[who]=Math.min(.5,(RUN().fatigue[who]||0)+.25),`${nm(who)} abandonne au 30e gyoza. Elle aura du mal à courir demain.`)}]},
+       {l:'Inscrire {who} au concours de mangeurs',d:"50 % de chances de gagner 300 ¥, sinon {who} sera fatiguée",f:who=>Math.random()<.5?(gold(300),`${nm(who)} engloutit 42 gyozas et rapporte 300 ¥ !`):(RUN().fatigue[who]=Math.min(.5,(RUN().fatigue[who]||0)+.25),`${nm(who)} abandonne au 30e gyoza. Elle aura du mal à courir demain.`)}]},
   {id:'recruteur',t:'Un mystérieux recruteur',x:who=>`Un homme en costume prétend représenter un grand club européen. Il veut recruter ${DB[who].n}.`,
-    c:[{l:'Accepter son offre',d:'+2 000 ¥ · {who} quitte l\'équipe',ok:who=>RUN().roster.filter(id=>!DB[id].gk&&id!==who).length>=4,f:who=>{gold(2000);RUN().roster=RUN().roster.filter(id=>id!==who);return`${nm(who)} part avec une valise et un sourire gêné.`}},
+    c:[{l:'Accepter son offre',d:'+1 200 ¥ · {who} quitte l\'équipe',ok:who=>RUN().roster.filter(id=>!DB[id].gk&&id!==who).length>=4,f:who=>{gold(1200);RUN().roster=RUN().roster.filter(id=>id!==who);return`${nm(who)} part avec une valise et un sourire gêné.`}},
        {l:'Refuser',d:'{who} gagne un bonus de fidélité (+0,3 partout)',f:who=>{for(let i=0;i<6;i++)addBonus(who,i,.3);return`${nm(who)} jure fidélité à Ganbare United.`}}]},
   {id:'pluie',t:'Déluge sur le terrain',x:()=>`Une pluie torrentielle s'abat sur l'entraînement. Le terrain ressemble à une rizière.`,
     c:[{l:'On s\'entraîne quand même',d:'Endurance +0,2 pour toutes · fatigue légère',f:()=>{for(const id of RUN().roster){addBonus(id,5,.2);RUN().fatigue[id]=Math.min(.5,(RUN().fatigue[id]||0)+.1)}return'Trempées mais plus solides.'}},
        {l:'Séance vidéo au chaud',d:'Cohésion +1',f:()=>{coh(1);return'Tout le monde a enfin compris le hors-jeu. Ah non, il n\'y en a pas.'}}]},
   {id:'onigiri',t:'Une supportrice',x:()=>`Une collégienne attend devant le vestiaire avec des onigiri faits maison pour toute l'équipe.`,
     c:[{l:'Accepter avec plaisir',d:'Moral +1',f:()=>{mor(1);return'Les onigiri au saumon font l\'unanimité.'}},
-       {l:'Lui proposer de vendre des écharpes',d:'+250 ¥',f:()=>{gold(250);return'Elle vend toutes les écharpes en une heure. Une future présidente.'}}]},
+       {l:'Lui proposer de vendre des écharpes',d:'+150 ¥',f:()=>{gold(150);return'Elle vend toutes les écharpes en une heure. Une future présidente.'}}]},
   {id:'bus',t:'Le bus est en panne',x:()=>`Le bus du club refuse de démarrer à deux heures du coup d'envoi.`,
     c:[{l:'Prendre des taxis',d:'−400 ¥',ok:()=>RUN().gold>=400,f:()=>{gold(-400);return'Arrivée à l\'heure, portefeuille plus léger.'}},
        {l:'Y aller en courant',d:'Toutes fatiguées · Moral +1',f:()=>{for(const id of RUN().roster)RUN().fatigue[id]=Math.min(.5,(RUN().fatigue[id]||0)+.15);mor(1);return'Échauffement très complet.'}}]},
   {id:'tele',t:'Interview à la télé locale',x:who=>`La télé locale veut interviewer ${DB[who].n} avant le match.`,
     c:[{l:'Promettre la victoire',d:'Moral +2 · {who} : Frappe +1 au prochain match',f:who=>{mor(2);addNext(1,1,who);return`« On va gagner, c'est écrit. » ${nm(who)} y croit dur comme fer.`}},
-       {l:'Rester humble',d:'Cohésion +1 · +200 ¥ de la chaîne',f:()=>{coh(1);gold(200);return'Une interview sans vague, mais bien payée.'}}]},
+       {l:'Rester humble',d:'Cohésion +1 · +100 ¥ de la chaîne',f:()=>{coh(1);gold(100);return'Une interview sans vague, mais bien payée.'}}]},
   {id:'vieuxcoach',t:'Le vieux coach du parc',x:who=>`Un vieil homme qui regarde vos entraînements propose d'enseigner une frappe secrète à ${DB[who].n}.`,
     c:[{l:'Payer la leçon',d:'−500 ¥ · {who} : Frappe +0,5 pour la partie',ok:()=>RUN().gold>=500,f:who=>{gold(-500);addBonus(who,1,.5);return`${nm(who)} ressort avec une frappe brossée inédite.`}},
        {l:'Poliment décliner',d:'Rien ne se passe',f:()=>'Il retourne nourrir les pigeons.'}]},
@@ -83,7 +86,7 @@ const EVENTS=[
     c:[{l:"L'adopter comme mascotte",d:'−100 ¥ · Moral +1',f:()=>{gold(-100);mor(1);return'Il s\'appelle désormais Penalty.'}},
        {l:'Le confier au refuge',d:'Rien',f:()=>'Il a eu l\'air déçu.'}]},
   {id:'sponsor',t:'Un sponsor douteux',x:()=>`Une marque de soda fluo propose de mettre son logo géant sur vos maillots.`,
-    c:[{l:'Accepter',d:'+800 ¥ · Cohésion −1',f:()=>{gold(800);coh(-1);return'Personne n\'aime ce vert-là.'}},
+    c:[{l:'Accepter',d:'+400 ¥ · Cohésion −1',f:()=>{gold(400);coh(-1);return'Personne n\'aime ce vert-là.'}},
        {l:'Refuser',d:'Moral +1',f:()=>{mor(1);return'Les maillots restent beaux.'}}]},
   {id:'blessure',t:'Petite alerte',x:who=>`${DB[who].n} se tient la cheville après l'entraînement.`,
     c:[{l:'Séance de kiné',d:'−200 ¥ · aucune conséquence',ok:()=>RUN().gold>=200,f:who=>{gold(-200);return`${nm(who)} est sur pied.`}},
@@ -114,7 +117,9 @@ function nodeBody(){
 function renderRun(){
   const el=$('runUI'),r=RUN();
   if(!r){el.innerHTML=`<div class="rn-intro"><h3>🌸 Coupe Sakura des petits clubs</h3>
-    <p>Ganbare United, dernières du championnat amateur, reçoivent une invitation inattendue : trois matchs à élimination directe contre des équipes bien plus fortes. Six joueuses, 1 000 ¥ et beaucoup de cœur.</p>
+    <p>Ganbare United, dernières du championnat amateur, reçoivent une invitation inattendue : trois matchs à élimination directe contre des équipes bien plus fortes. Six joueuses, 600 ¥ et beaucoup de cœur.</p>
+    <div class="rn-lvl">${Object.entries(RUN_LVL).map(([k,v])=>`<button data-act="lvl" data-l="${k}" class="${(cfg.runLvl||'normal')===k?'on':''}">${v.n}</button>`).join('')}</div>
+    <p class="rn-eff">${{facile:'Adversaires en Facile, finale en Normal.',normal:'Adversaires en Normal, finale en Pro.',pro:'Tous les adversaires en Pro.'}[cfg.runLvl||'normal']}</p>
     <p class="rn-eff">Une défaite et c'est fini. Un nul se règle aux tirs au but.${cfg.runWins?` Coupes gagnées : ${cfg.runWins}.`:''}</p>
     <button class="go" data-act="start">Commencer le tournoi</button></div>`;return}
   const xi=runLineup(),bar=id=>{const f=r.fatigue[id]||0,b=(r.bonus[id]||[]).reduce((s,v)=>s+v,0);return `<span class="rn-p${xi.includes(id)?' xi':''}" title="${esc(DB[id].n)}">${miniFace(id)}<i style="width:${Math.round((1-f)*100)}%"></i>${b>0?`<em>+${fmt1(b)}</em>`:''}</span>`};
@@ -127,13 +132,15 @@ function renderRun(){
       return `<div class="rn-col">${pair.map(t=>`<button class="rn-node${now?' on':''}${chosen===t?' chosen':''}" data-act="node" data-t="${t}" ${now?'':'disabled'} title="${NODE[t].n}">${NODE[t].ic}<small>${NODE[t].n}</small></button>`).join('')}</div>`}).join('')}
       <div class="rn-col"><button class="rn-node match${si===r.stage&&r.step>=2&&!RUN_OPEN?' on':''}" data-act="match" ${si===r.stage&&r.step>=2&&!RUN_OPEN?'':'disabled'}>⚽<small>${esc(CLUB[s.club].name)}</small></button></div></div></div>`).join('');
   el.innerHTML=head+`<div class="rn-map">${map}</div>`+
-    (RUN_OPEN?`<div class="rn-panel">${nodeBody()}</div>`:r.step>=2?`<div class="rn-panel"><h3>⚽ ${st.name} · ${esc(CLUB[st.club].name)} ${starTxt(starsOf(st.ids()))}</h3><p>${esc(st.story)}</p><p class="rn-eff">Titulaires : ${xi.map(id=>esc(nm(id))).join(', ')}</p><button class="go" data-act="match">Jouer le match</button></div>`:
+    (RUN_OPEN?`<div class="rn-panel">${nodeBody()}</div>`:r.step>=2?`<div class="rn-panel"><h3>⚽ ${st.name} · ${esc(CLUB[st.club].name)} ${starTxt(starsOf(st.ids()))} <small class="rn-d">IA ${{facile:'Facile',normal:'Normal',pro:'Pro'}[runDiff()]}</small></h3><p>${esc(st.story)}</p><p class="rn-eff">Titulaires : ${xi.map(id=>esc(nm(id))).join(', ')}</p><button class="go" data-act="match">Jouer le match</button></div>`:
      `<p class="rn-hint">${esc(r.log[r.log.length-1])}<br>Choisis ta prochaine étape sur la carte.</p>`)+
     `<button class="ghost rn-quit" data-act="quit">Abandonner la partie</button>`;
 }
 $('runUI').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const r=RUN(),a=b.dataset.act;
-  if(a==='start'||a==='again'){runNew();RUN_OPEN=null;renderRun();return}
+  if(a==='lvl'){cfg.runLvl=b.dataset.l;save();renderRun();return}
+  if(a==='start'){runNew();RUN_OPEN=null;renderRun();return}
+  if(a==='again'){cfg.run=null;RUN_OPEN=null;save();renderRun();return}
   if(a==='quit'){if(confirmQuit()){cfg.run=null;RUN_OPEN=null;save();renderRun()}return}
   if(a==='node'){openNode(b.dataset.t);return}
   if(a==='ok'){RUN_OPEN=null;renderRun();return}
@@ -157,8 +164,7 @@ function soDecided(){const o=S.shootout,[a,b]=o.sc,[ka,kb]=o.k;
   return ka===kb&&a!==b}
 function soNext(){const o=S.shootout;if(soDecided())return endMatch();
   const t=o.n%2,taker=o.order[t][Math.floor(o.n/2)%o.order[t].length];
-  setPiece('pen',t,0,0);
-  const sp=S.sp,old=sp.taker;if(old&&old!==taker){[old.x,taker.x]=[taker.x,old.x];[old.y,taker.y]=[taker.y,old.y]}sp.taker=taker;if(t===0)setCtrl(taker);
+  setPiece('pen',t,0,0,taker);
 }
 function soRecord(p,goal){const o=S.shootout;o.k[p.team]++;if(goal)o.sc[p.team]++;o.n++;o.wait=1.6;
   say(goal?'Réussi !':'Manqué !',W/2,70,goal?'#7dffa0':'#ff8a7a')}

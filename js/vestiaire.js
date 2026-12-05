@@ -104,7 +104,7 @@ function showIntro(mode=LAST_MODE){
   hideHome();
   if(NET.on){matchRules={difficulty:'mp',length:NET.len};diff=DIFF.mp;OPP=NET.opp;MINE=NET.mine;setLooks(NET.myClub,NET.oppClub,NET.role==='guest'?1:0,NET.myKit,NET.oppKit)}
   else{matchRules={difficulty:cfg.d,length:cfg.len};diff=DIFF[matchRules.difficulty]||DIFF.normal;
-    if(mode==='run'&&cfg.run){const st=RUN_STAGES[cfg.run.stage];matchRules.difficulty=st.diff;diff=DIFF[st.diff];MINE=runLineup();OPP=st.ids();setLooks('ganbare',st.club,0,'home','home')}
+    if(mode==='run'&&cfg.run){const st=RUN_STAGES[cfg.run.stage];matchRules.difficulty=runDiff();diff=DIFF[runDiff()];MINE=runLineup();OPP=st.ids();setLooks('ganbare',st.club,0,'home','home')}
     else if(mode==='club'){MINE=lineup(cfg.sqs[cfg.club]||[])||best5(cfg.club);OPP=best5(cfg.vs);setLooks(cfg.club,cfg.vs,0,cfg.kitMe,cfg.kitVs)}
     else{MINE=lineup(cfg.sqs.draft||[]);OPP=aiSquad(diff.bud,cfg.sqs.draft||[]);setLooks(null,null)}}
   const mine=MINE;
