@@ -203,7 +203,7 @@ function drawScorer(now){const sc=S.scorer;if(!sc)return;const t=3-S.msgT;if(t<.
   cx.fillStyle='#bfe6ff';cx.fillRect(x,y,sz,sz);cx.drawImage(pimg(sc.id,sc.team,'joy'),x+8,y+10,sz-16,sz-16);cx.restore();
   for(let i=0;i<6;i++){const a=now/300+i,r=sz*.5;cx.fillStyle='#fff';star(x+sz/2+Math.cos(a)*r,y+sz/2+Math.sin(a)*r*.8,5+2*Math.sin(now/100+i))}
   cx.font='800 20px "M PLUS Rounded 1c",Inter,sans-serif';cx.textAlign='center';cx.textBaseline='middle';const nw=cx.measureText(sc.n).width+28;
-  cx.fillStyle=TEAM[sc.team].col;cx.beginPath();cx.roundRect(x+sz/2-nw/2,y+sz-30,nw,30,15);cx.fill();cx.fillStyle='#fff';cx.fillText(sc.n,x+sz/2,y+sz-15);
+  {const T=TEAM[sc.team],light=lum(T.col)>200;cx.fillStyle=T.col;cx.beginPath();cx.roundRect(x+sz/2-nw/2,y+sz-30,nw,30,15);cx.fill();if(light){cx.lineWidth=2.5;cx.strokeStyle=T.dk;cx.stroke()}cx.fillStyle=light?T.dk:'#fff';cx.fillText(sc.n,x+sz/2,y+sz-15)}
   if(t>.6){const line=`« ${sc.line} »`;cx.font='700 17px "M PLUS Rounded 1c",Inter,sans-serif';const lw=Math.min(300,cx.measureText(line).width+26),bx=x-lw-6,by=y+60;
     cx.fillStyle='#fff';cx.beginPath();cx.roundRect(bx,by,lw,40,14);cx.fill();cx.beginPath();cx.moveTo(bx+lw-4,by+12);cx.lineTo(bx+lw+16,by+20);cx.lineTo(bx+lw-4,by+28);cx.fill();
     cx.fillStyle='#3b3f55';cx.fillText(line,bx+lw/2,by+20,lw-16)}}
