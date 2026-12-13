@@ -7,7 +7,7 @@ const MG_HAIR=['#2b2220','#6b3b22','#d9a14a','#e8607d','#3a5cc8','#f2efe8','#8b4
 let MG=null;
 const mgSt=i=>runEff(MG.who,i);
 const mgRand=(a,b)=>a+Math.random()*(b-a);
-function mgFace(id){const d=DB[id];return{sk:d.sk,hs:d.hs,hc:d.hc,ey:d.ey,ac:d.ac,acc:d.acc,str:d.str}}
+function mgFace(id){const d=DB[id];return{id,sk:d.sk,hs:d.hs,hc:d.hc,ey:d.ey,ac:d.ac,acc:d.acc,str:d.str}}
 function mgRandFace(){const d=pick(Object.values(DB));return{sk:d.sk,hs:d.hs,hc:pick(MG_HAIR),ey:d.ey,ac:d.ac,acc:d.acc,str:d.str}}
 function mgChar(o){return Object.assign({team:0,role:'f',x:0,y:0,vx:0,vy:0,fx:1,fy:0,ph:0,sl:0,stun:0,cd:0},o)}
 function mgSay(t,x,y,c){MG.fx.push({t,x,y,c,b:performance.now()})}
@@ -17,8 +17,8 @@ const mgMoney=()=>clamp(Math.round(MG.cash/10)*10,0,MG_MAX);
 function mgDrawP(g,p,col,dk,ring,gk){
   if(ring)drawGroundMarker(g,p,ring);
   const old=cx,s0=TEAM[p.team];TEAM[p.team]={...s0,col,dk,gk:col,gkd:dk};cx=g;
-  try{g.save();g.translate(p.x,p.y);g.scale(p.small?1.2:1.65,p.small?1.2:1.65);if(p.down)g.globalAlpha=.85;drawChar(p,gk);g.restore()}finally{cx=old;TEAM[p.team]=s0}
-  if(p.down||p.stun>.3){g.fillStyle='#ffd23f';const now=performance.now();for(let i=0;i<3;i++){const a=now/150+i*2.1;g.beginPath();g.arc(p.x+Math.cos(a)*10,p.y-18+Math.sin(a)*3,2.2,0,7);g.fill()}}
+  try{g.save();g.translate(p.x,p.y);g.scale(p.small?1.2:1.65,p.small?1.2:1.65);if(p.down)g.globalAlpha=.85;drawChar(p,gk,true);g.restore()}finally{cx=old;TEAM[p.team]=s0}
+  if(p.down||p.stun>.3){g.fillStyle='#ffd23f';const now=performance.now();for(let i=0;i<3;i++){const a=now/150+i*2.1;g.beginPath();g.arc(p.x+Math.cos(a)*10,p.y-37+Math.sin(a)*3,2.2,0,7);g.fill()}}
 }
 // Déplacement de la joueuse : clavier, sinon vers le curseur (souris) ou le doigt (tactile).
 function mgMove(P,spd,dt,box,lockX){
@@ -240,7 +240,7 @@ const JOB_LIVREUSE={name:'Livreuse pour Onigiri Express',stats:[1,2],pick:'liv',
     G.doors=[];for(const x of LV_X){G.doors.push({x,y:LV_TOP,t:0});G.doors.push({x,y:LV_BOT,t:0})}G.bikes=[];G.bt=1.5;
     G.spd=150+mgSt(0)*11;G.pow=.75+mgSt(1)*.05;G.err=Math.max(.03,.42-mgSt(2)*.04);G.newOrder=()=>{const free=G.doors.filter(d=>!d.t);const d=pick(free);d.t=9;d.max=9};G.newOrder();G.newOrder()},
   release(G,c){const P=G.P,b=G.par;if(!b.own)return;const a=mgAim(P),e=(Math.random()-.5)*G.err*(c>.92?2.5:1),ang=Math.atan2(a.y,a.x)+e,v=(170+c*430)*G.pow;
-    b.own=false;b.vx=Math.cos(ang)*v;b.vy=Math.sin(ang)*v;b.x=P.x+P.fx*14;b.y=P.y+P.fy*14;sfx('pass',P.x)},
+    b.own=false;b.vx=Math.cos(ang)*v;b.vy=Math.sin(ang)*v;b.x=P.x+P.fx*14;b.y=P.y+P.fy*14;chibiKick(P,b.vx,b.vy,false);sfx('pass',P.x)},
   step(G,dt){const P=G.P,b=G.par;
     if(P.stun>0)P.stun-=dt;else mgMove(P,G.spd,dt,[20,142,W-20,H-142]);
     for(const d of G.doors)if(d.t){d.t-=dt;if(d.t<=0){d.t=0;G.n.late++;mgPay(-10,'Trop tard',d.x,d.y+(d.y<H/2?34:-34));G.newOrder()}}
@@ -369,7 +369,7 @@ const JOB_FORAINE={name:'Stand de tir au but',stats:[1,4],pick:'fra',
     G.tg=[{r:24,v:20,c:'#ff6a5a'},{r:24,v:20,c:'#5fb0ff'},{r:15,v:40,c:'#b06ad8'}].map(t=>({...t,x:FR_GX+16,y:mgRand(FR_GT+40,FR_GB-40),vy:mgRand(60,120)*(Math.random()<.5?-1:1),dead:0}));G.gold=null;G.gt=6;
     G.pow=.8+mgSt(1)*.04;G.err=Math.max(.025,.2-mgSt(4)*.017)},
   release(G,c){if(G.ball||G.reload>0)return;const P=G.P,a=mgAim({...P,x:FR_SPOT.x,y:FR_SPOT.y}),e=(Math.random()-.5)*G.err*(c>.92?3:1)*(1.2-c*.4),ang=Math.atan2(a.y,a.x)+e,v=(330+c*520)*G.pow;
-    G.ball={x:FR_SPOT.x,y:FR_SPOT.y,vx:Math.cos(ang)*v,vy:Math.sin(ang)*v};G.n.shots++;P.fx=Math.cos(ang);P.fy=Math.sin(ang);sfx('shot',P.x)},
+    G.ball={x:FR_SPOT.x,y:FR_SPOT.y,vx:Math.cos(ang)*v,vy:Math.sin(ang)*v};G.n.shots++;P.fx=Math.cos(ang);P.fy=Math.sin(ang);chibiKick(P,P.fx,P.fy,true);sfx('shot',P.x)},
   step(G,dt){const P=G.P;P.x=FR_SPOT.x-P.fx*18;P.y=FR_SPOT.y-P.fy*18;if(MG.charging&&MG.ptr){const dx=MG.ptr.x-FR_SPOT.x,dy=MG.ptr.y-FR_SPOT.y,d=Math.hypot(dx,dy)||1;P.fx=dx/d;P.fy=dy/d}
     G.reload-=dt;const k=1-G.left/MG_LEN;
     const all=[...G.tg,...(G.gold?[G.gold]:[])];
@@ -413,7 +413,7 @@ function startBouncer(who,done){startJob('videuse',who,done)}
 function mgResize(){const c=$('mc'),r=Math.min(2,devicePixelRatio||1);c.width=W*r;c.height=H*r}
 function mgPt(e){const r=$('mc').getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
 const mgLive=()=>MG&&MG.t>=0&&!MG.ended;
-function mgStep(dt){MG.t+=dt;if(MG.t<0)return;MG.left-=dt;if(MG.left<=0){MG.left=0;return mgFinish()}
+function mgStep(dt){tickPose(MG.P,dt);MG.t+=dt;if(MG.t<0)return;MG.left-=dt;if(MG.left<=0){MG.left=0;return mgFinish()}
   if(MG.charging)MG.charge=Math.min(1,MG.charge+dt/.8);MG.J.step(MG,dt)}
 function mgDraw(){
   const c=$('mc'),g=c.getContext('2d'),s=c.width/W;g.setTransform(s,0,0,s,0,0);g.drawImage(MG.bg,0,0);

@@ -79,7 +79,7 @@ function kickoff(t){
   Object.assign(S,{slowLeft:0,slowKid:null,headMoment:null,frameHit:null,humanSprint:null});
   Object.assign(S.aiSprint,{runner:null,left:0,cooldown:0});Object.assign(S.aiSprint0,{runner:null,left:0,cooldown:0});
   S.sp=null;for(const t of[0,1]){S.plan[t].att=null;S.blk[t].asg=null}
-  for(const p of S.P){p.x=p.hx;p.y=p.hy;p.vx=p.vy=0;p.kc=0;p.sl=0;p.stun=0;p.cd=.5;p.run=0;p.boost=0;p.airAnim=0;p.fx=p.team?-1:1;p.fy=0;p.stam=Math.max(p.stam,.6)}
+  for(const p of S.P){footActions.delete(p);chibiFacing.delete(p);p.x=p.hx;p.y=p.hy;p.vx=p.vy=0;p.kc=0;p.sl=0;p.stun=0;p.cd=.5;p.run=0;p.boost=0;p.airAnim=0;p.fx=p.team?-1:1;p.fy=0;p.stam=Math.max(p.stam,.6)}
   const b=S.ball;b.x=W/2;b.y=H/2;b.vx=b.vy=0;b.z=b.vz=0;b.fire=false;b.glow=null;b.finish=null;b.last=null;b.shotBy=null;b.passTo=null;b.deflected=false;b.penOutcome=null;S.buf=null;S.lastPass=null;
   const k=S.P.find(p=>p.team===t&&p.role==='fwd');k.x=W/2+(t?18:-18);k.y=H/2;b.owner=k;k.hold=0;S.freeze=.9;
   setCtrl(S.P.find(p=>p.team===0&&p.role==='fwd'));mouse.x=W/2+(t?-60:60);mouse.y=H/2;
@@ -144,6 +144,7 @@ function kick(p, tx, ty, power, error, finish = null, lofted = false, shooting =
   b.passTo = null;
   b.deflected = false;
   p.kc = .3;
+  chibiKick(p,b.vx,b.vy,shooting);
   if (aerial) {
     p.airAnim = .26;
     p.airGesture = finish;

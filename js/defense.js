@@ -32,7 +32,7 @@ function setPiece(type,team,x,y,force){
   breakCombo(1-team);if(S.side1){S.side1.buf=null;NET.gin.charge=0}
   const mates=S.P.filter(p=>p.team===team&&!gkp(p)),foes=S.P.filter(p=>p.team!==team&&!gkp(p));
   const taker=force?force:type==='pen'?mates.reduce((a,c)=>c.st[1]>a.st[1]?c:a):mates.reduce((a,c)=>Math.hypot(c.x-x,c.y-y)<Math.hypot(a.x-x,a.y-y)?c:a);
-  for(const p of S.P){p.vx=p.vy=0;p.sl=0;p.run=0;p.poke=0}
+  for(const p of S.P){footActions.delete(p);p.vx=p.vy=0;p.sl=0;p.run=0;p.poke=0}
   if(type==='pen'){
     let i=0;for(const p of[...mates,...foes]){if(p===taker)continue;p.x=gx-dir*(BOX+26+(i%2)*34);p.y=H/2+(i-3)*44;i++}
     const k=S.P.find(p=>p.team!==team&&gkp(p));k.x=gx-dir*8;k.y=H/2;k.fx=-dir;k.fy=0;

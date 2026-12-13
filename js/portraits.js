@@ -127,6 +127,8 @@ function headImage(id){
   }
   return headArt.get(id);
 }
+// Décoder les portraits indépendamment de la première apparition en match.
+for(const id of Object.keys(chibiRig))headImage(id);
 const portraitArt = new Map(Object.entries(portraitData).map(([id, data]) => {
   const img = new Image();
   img.addEventListener('load', () => {

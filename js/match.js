@@ -106,7 +106,7 @@ function playBuffered(h) {
 
 function update(dt,realDt=dt){
   const b=S.ball;
-  for(const p of S.P){p.cd-=dt;p.kc-=dt;p.missT-=dt;p.airAnim=Math.max(0,p.airAnim-dt);p.boost=Math.max(0,p.boost-dt);
+  for(const p of S.P){tickPose(p,dt);p.cd-=dt;p.kc-=dt;p.missT-=dt;p.airAnim=Math.max(0,p.airAnim-dt);p.boost=Math.max(0,p.boost-dt);
     if(p.sl>0){p.sl-=dt;p.x=clamp(p.x+p.vx*dt,PR,W-PR);p.y=clamp(p.y+p.vy*dt,PR,H-PR);const f=Math.pow(.2,dt);p.vx*=f;p.vy*=f;if(p.sl<=0)p.stun=.35}
     else if(p.stun>0){p.stun-=dt;if(S.freeze<=0&&S.state==='play')move(p,0,0,0,dt)}}
   S.shake=Math.max(0,S.shake-dt);S.fire=Math.max(0,S.fire-dt);if(S.combo){S.comboT-=dt;if(S.comboT<=0)S.combo=0}
