@@ -1,6 +1,6 @@
 // ---------- squad ----------
 function lineup(ids){const g=ids.find(id=>DB[id].gk),f=ids.filter(id=>!DB[id].gk).slice(0,4);if(!g||f.length<4)return null;
-  const r=[...f].sort((a,b)=>DB[b].st[3]-DB[a].st[3]),def=r[0],rest=r.slice(1).sort((a,b)=>DB[b].st[1]-DB[a].st[1]);return[g,def,rest[1],rest[2],rest[0]]}
+  const r=[...f].sort((a,b)=>DB[b].st[3]-DB[a].st[3]||DB[a].st[1]-DB[b].st[1]||a.localeCompare(b)),def=r[0],rest=r.slice(1).sort((a,b)=>DB[b].st[1]-DB[a].st[1]||a.localeCompare(b));return[g,def,rest[1],rest[2],rest[0]]}
 function aiSquad(bud,excl){const G=KEEP.map(a=>a[0]).filter(i=>!excl.includes(i)),F=FIELD.map(a=>a[0]).filter(i=>!excl.includes(i));let best=null,bc=-1;
   for(let k=0;k<500;k++){const g=G[Math.random()*G.length|0],f=[];while(f.length<4){const i=F[Math.random()*F.length|0];if(!f.includes(i))f.push(i)}
     const c=cost(g)+f.reduce((s,i)=>s+cost(i),0);if(c<=bud&&c>bc){bc=c;best=[g,...f]}}
@@ -24,7 +24,7 @@ function squadProblem(sq,club){
   const g=sq.filter(id=>DB[id].gk).length,f=sq.length-g,tot=sq.reduce((s,id)=>s+cost(id),0);
   if(g<1)return'Choisis une gardienne.';
   if(f<4)return`Encore ${4-f} joueuse${4-f>1?'s':''} de champ.`;
-  if(club){if(!sq.every(id=>CLUB[club].ids.includes(id)))return'Joueuse hors effectif.';return''}
+  if(club){if(!sq.every(id=>CLUB[club].group.includes(id)))return'Joueuse hors effectif.';return''}
   return tot>BUDGET?`Budget dépassé de ${tot-BUDGET} point${tot-BUDGET>1?'s':''}.`:'';
 }
 // « Les Braises s'imposent » mais « Wagashi Kyoto s'impose » : le verbe suit le nom.
@@ -32,7 +32,7 @@ const plur=t=>TEAM[t].name.startsWith('Les ');
 const vb=(t,sing,pl)=>plur(t)?pl:sing;
 // Maillot domicile ou extérieur d'une équipe (une équipe du mode Équipes, ou Braises / Vagues en draft).
 function lookOf(club,side,kit='home'){const c=club&&CLUB[club]?CLUB[club]:LOOK_DEFAULT[side],k=kit==='away'&&c.away?c.away:c;
-  return{name:c.name,col:k.col,dk:k.dk,gk:k.gk||c.gk,gkd:k.gkd||c.gkd,kit:kit==='away'&&c.away?'away':'home'}}
+  return{clubId:c.id||'draft',name:c.name,col:k.col,dk:k.dk,gk:k.gk||c.gk,gkd:k.gkd||c.gkd,kit:kit==='away'&&c.away?'away':'home'}}
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 // Couleur d'équipe lisible en texte : sur fond clair, un maillot blanc s'écrit avec sa couleur sombre (et l'inverse sur fond sombre).
 const lum=h=>{const[r,g,b]=rgb(h);return r*.3+g*.59+b*.11};
@@ -70,13 +70,13 @@ function newMatch(){
   const mine=NET.on?NET.mine:(MINE||lineup(cfg.sq)),P=[];mine.forEach((id,i)=>P.push(mk(0,i,id)));OPP.forEach((id,i)=>P.push(mk(1,i,id)));
   P[4].human=true;if(NET.on)P[9].human=true;
   S={P,ball:{x:W/2,y:H/2,z:0,vz:0,vx:0,vy:0,owner:null,last:null,kid:0,fire:false,glow:null,finish:null,shotBy:null,passTo:null,deflected:false},score:[0,0],t:matchRules.length,state:'play',msgT:0,next:0,freeze:0,shake:0,paused:false,swT:0,fx:[],tx:[],buf:null,lastPass:null,
-    chatter:{left:7+Math.random()*5,bubble:null,used:new Set(),last:null},
+    chatter:makeChatter(),
     mercyAsked:NET.on,askMercy:false,side1:NET.on?{buf:null,lastPass:null,swT:0,fire:0,combo:0,comboT:0,ud:0,style:0,best:0,ot:0,containing:false,humanSprint:null}:null,combo:0,comboT:0,fire:0,style:0,best:0,ud:0,ot:0,sub:'',aiSprint:{runner:null,left:0,cooldown:0},aiSprint0:{runner:null,left:0,cooldown:0},
     log:{slide:[0,0],slideWin:[0,0],poke:[0,0],pokeWin:[0,0],shots:[0,0],saves:[0,0],goals:[],poss:[0,0],onT:[0,0],stops:[0,0],pl:{},scorers:[]},plan:[{left:0,att:null},{left:0,att:null}],blk:[{left:0,asg:null},{left:0,asg:null}],teamSpd:[{v:0,left:0},{v:0,left:0}],cards:{},skillFx:[],sp:null,airLab:null,containing:false};
-  kickoff(0);if(!NET.on&&typeof LAST_MODE!=='undefined'&&LAST_MODE==='run'&&cfg.run){runApplyMatch();S.mercyAsked=true}hud();
+  initRotation();kickoff(cupOn()&&NET.role==='guest'?1:0);if(!NET.on&&typeof LAST_MODE!=='undefined'&&LAST_MODE==='run'&&cfg.run){runApplyMatch();S.mercyAsked=true}hud();
 }
 function kickoff(t){
-  Object.assign(S,{slowLeft:0,slowKid:null,headMoment:null,frameHit:null,humanSprint:null});
+  Object.assign(S,{film:[],reel:null,finisher:null,skipFilm:false,slowLeft:0,slowKid:null,headMoment:null,frameHit:null,humanSprint:null});
   Object.assign(S.aiSprint,{runner:null,left:0,cooldown:0});Object.assign(S.aiSprint0,{runner:null,left:0,cooldown:0});
   S.sp=null;for(const t of[0,1]){S.plan[t].att=null;S.blk[t].asg=null}
   for(const p of S.P){footActions.delete(p);chibiFacing.delete(p);p.x=p.hx;p.y=p.hy;p.vx=p.vy=0;p.kc=0;p.sl=0;p.stun=0;p.cd=.5;p.run=0;p.boost=0;p.airAnim=0;p.fx=p.team?-1:1;p.fy=0;p.stam=Math.max(p.stam,.6)}
@@ -200,7 +200,8 @@ function lane(a,m){for(const q of S.P){if(q.team===a.team)continue;const vx=m.x-
 function best(p,far){const dir=p.team?-1:1;let bm=null,bs=-1e9;
   for(const m of S.P){if(m.team!==p.team||m===p||gkp(m))continue;const d=dist(p,m);if(d<55||d>(far?700:510)||!lane(p,m))continue;
     let od=1e9;for(const q of S.P)if(q.team!==p.team)od=Math.min(od,dist(q,m));
-    const s=(m.x-p.x)*dir*(far?1.4:.7)+Math.min(od,160)-d*.12+(m.human?70:0);if(s>bs){bs=s;bm=m}}
+    const style=teamPlan(p.team),short=style==='gourmandes',vertical=style==='ganbare'||style==='orages';
+    const s=(m.x-p.x)*dir*(far?1.4:vertical?1:short?.39:.7)+Math.min(od,160)-d*(short?.53:.12)+(m.human?70:0);if(s>bs){bs=s;bm=m}}
   return bm}
 function pass(p,m){
   const b=S.ball;

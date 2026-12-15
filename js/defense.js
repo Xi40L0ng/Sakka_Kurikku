@@ -4,7 +4,7 @@ function poke(p,o){
   p.cd=.55;S.log.poke[p.team]++;const dx=o.x-p.x,dy=o.y-p.y,d=Math.hypot(dx,dy)||1;p.fx=dx/d;p.fy=dy/d;p.vx+=p.fx*170;p.vy+=p.fy*170;p.poke=.18;
   if(d>PR*2+16){sfx('slide',p.x,.5);return true}
   let c=tc(p)*.62+(p.human?.1:p.team?diff.tk*.25:0)-(cl(o)-5)*.03-(o.tr==='mur'?.15:0)-eff(o,'dodgeTac');
-  if(o.dodge>0){o.dodge=0;c=0;say('Esquive !',o.x,o.y-34,'#ffd9a8')}
+  if(o.dodge>0){o.dodge=0;say('Esquive !',o.x,o.y-34,'#ffd9a8');return true}
   if(Math.random()<clamp(c,.03,.9)){
     const b=S.ball;b.owner=null;b.z=0;b.vz=0;b.vx=p.fx*150+(Math.random()-.5)*140;b.vy=p.fy*150+(Math.random()-.5)*140;b.last=p;b.kid++;b.fire=false;b.glow=null;b.finish=null;b.shotBy=null;b.passTo=null;b.deflected=false;
     o.kc=.45;p.kc=.12;S.log.pokeWin[p.team]++;pls(p).tk++;sfx('tackle',b.x,.7);say('Ballon piqué !',p.x,p.y-34,'#a7ecff');
@@ -60,8 +60,13 @@ function penKick(p,c,tx,ty){
   const base=saveP(k,700)*(k.team?diff.save:1);
   const saved=guess===side?Math.random()<clamp(.25+base*.55+(c<.35?.2:0),.15,.9):Math.random()<.04;
   launchShot(p,tx,ty,(560+c*420)*fp(p),(.05+.08*c)*fa(p),null,c,false);
-  S.ball.penOutcome=saved?'save':'goal';if(S.shootout)soRecord(p,!saved);
-  if(guess){k.vx=0;k.vy=guess*390;k.sl=.32;k.cd=1}
+  S.ball.penOutcome=saved?'save':'goal';if(S.shootout)soRecord(MIR?{team:1-p.team}:p,!saved);
+  if(S.shootout){
+    const b=S.ball;
+    b.vy=(clamp(ty,GT+11,GB-11)-b.y)*Math.abs(b.vx)/Math.max(1,Math.abs(gx-b.x));
+    b.vz=b.z=0;
+  }
+  if(guess){k.vx=0;k.vy=guess*(S.shootout?175:390);k.sl=.32;k.cd=1}
   endSet();
 }
 function updateSet(dt){
@@ -109,7 +114,7 @@ function updateSet(dt){
 }
 function drawSet(now){
   const sp=S.sp;if(!sp)return;
-  const title=sp.type==='pen'?'PENALTY':'COUP FRANC';
+  const title=sp.type==='pen'?(S.shootout?'TIRS AU BUT':'PENALTY'):'COUP FRANC';
   const help=sp.team===0?(sp.type==='pen'?'Vise dans le but et clique (maintiens pour la puissance)':'Clic gauche : tirer · clic droit : passer ou centrer'):
     (sp.type==='pen'?(sp.dive==null?'Clique en haut, au centre ou en bas du but pour plonger':'Plongeon choisi !'):'Coup franc adverse…');
   cx.save();cx.textAlign='center';cx.textBaseline='middle';
@@ -127,6 +132,7 @@ const SKILLS={
  yun:{n:'Tonnerre final',d:'Dans le dernier quart du match : frappes 12 % plus puissantes.',on:'late',eff:{pow:.12}},
  lil:{n:'Partition parfaite',d:"Quand le combo atteint x3 : toute l'équipe court 8 % plus vite pendant 6 s.",on:'combo3',eff:{teamSpd:.08},dur:6,cd:20},
  sor:{n:'Éclair bleu',d:'Quand elle reçoit une longue passe : +20 % de vitesse pendant 3 s.',on:'longRecv',eff:{spd:.2},dur:3,cd:12},
+ rin:{n:'Contretemps',d:'Sous pression, évite un tacle et accélère pendant 1,4 s. Récupération en 16 s.',on:'pressed',eff:{dodge:1,spd:.13},dur:1.4,cd:16},
  kae:{n:'Muraille',d:'Quand une adversaire entre dans sa moitié avec le ballon près d\'elle : tacles plus sûrs pendant 5 s.',on:'defend',eff:{tac:.2},dur:5,cd:15},
  nin:{n:'Soleil couchant',d:'Quand un centre arrive près d\'elle : volées et têtes plus puissantes et plus précises pendant 3 s.',on:'cross',eff:{pow:.15,acc:.35},dur:3,cd:10},
  chl:{n:'Feinte caramel',d:'Avec le ballon et une adversaire au contact : esquive le prochain tacle.',on:'pressed',eff:{dodge:1},dur:4,cd:12},
@@ -177,18 +183,14 @@ function drawSkills(now){
   for(const p of S.P){const s=SKILLS[p.id];if(!s||!(p.skl.left>0))continue;
     cx.save();cx.globalAlpha=.55+.25*Math.sin(now/120+p.x);cx.strokeStyle=`hsl(${(now/6+p.x)%360},90%,70%)`;cx.lineWidth=2.2;
     cx.beginPath();cx.ellipse(p.x,p.y+4,19,13,0,0,7);cx.stroke();cx.restore()}
-  S.skillFx=S.skillFx.filter(f=>now-f.t<2000);
-  S.skillFx.forEach((f,i)=>{const k=Math.max(0,(now-f.t)/2000),slide=RM?0:Math.max(0,1-k*6)*-40,alpha=k>.8?(1-k)/.2:1;
-    const T=TEAM[f.p.team],label=`${f.s.n}`,sub=f.p.n;
-    cx.save();cx.globalAlpha=alpha;cx.font='800 17px "M PLUS Rounded 1c",Inter,sans-serif';
-    const w=Math.max(cx.measureText(label).width,110)+86,x=f.p.team?W-w-12:12,y=H-60-i*58+slide*-1;
-    const yy=y;cx.fillStyle='rgba(255,255,255,.95)';cx.beginPath();cx.roundRect(x,yy,w,50,14);cx.fill();
-    cx.fillStyle=T.col;cx.beginPath();cx.roundRect(x,yy,8,50,[14,0,0,14]);cx.fill();
-    const img=headImage(f.p.id);if(img.naturalWidth)cx.drawImage(img,x+12,yy+3,44,44);
-    cx.textAlign='left';cx.textBaseline='middle';cx.fillStyle='#7a4ad8';cx.font='800 11px Inter,sans-serif';cx.fillText('COMPÉTENCE · '+sub.toUpperCase(),x+62,yy+15);
-    cx.fillStyle='#2a2f45';cx.font='800 17px "M PLUS Rounded 1c",Inter,sans-serif';cx.fillText(label,x+62,yy+33);
-    cx.restore()})}
-
+  S.skillFx=S.skillFx.filter(f=>now-f.t<1350);
+}
+function ribbon(text,x,y,w,color='#ffe493'){
+  cx.save();cx.textAlign='center';cx.textBaseline='middle';cx.font='italic 900 14px Inter,sans-serif';
+  w=Math.min(w,Math.ceil(cx.measureText(text).width)+32);
+  cx.fillStyle='#102039f7';cx.beginPath();cx.roundRect(x-w/2,y-10,w,20,6);cx.fill();
+  cx.fillStyle=color;cx.fillText(text,x,y+.8,w-15);cx.restore();
+}
 function pls(p){return S.log.pl[p.k]||(S.log.pl[p.k]={g:0,a:0,sh:0,tk:0,sv:0})}
 function keeperStop(k){const sh=1-k.team;S.log.stops[k.team]++;S.log.onT[sh]++;pls(k).sv++}
 // Petites phrases de fin de match, du point de vue de mon camp (équipe 0).
@@ -219,7 +221,7 @@ function endBadges(r){
 function renderEnd(r,record){
   const L=S.log,[a,c]=S.score,tot=(L.poss[0]+L.poss[1])||1,pos=Math.round(L.poss[0]/tot*100);
   const val=p=>{const s=L.pl[p.k]||{};return(s.g||0)*3+(s.a||0)*2+(s.tk||0)*.7+(s.sv||0)*.9+(s.sh||0)*.25};
-  const mvp=S.P.filter(p=>p.team===0).sort((x,y)=>val(y)-val(x))[0];
+  const mvp=Array.from(S.used.values()).filter(p=>p.team===0).sort((x,y)=>val(y)-val(x))[0];
   const ms=L.pl[mvp.k]||{g:0,a:0,sh:0,tk:0,sv:0},img=portraitData[mvp.id+'-joy']||portraitData[mvp.id];
   const plural=(n,w,ws)=>`${n} ${n>1?ws:w}`;
   const chips=[ms.g&&plural(ms.g,'but','buts'),ms.a&&plural(ms.a,'passe décisive','passes décisives'),ms.sv&&plural(ms.sv,'arrêt','arrêts'),ms.tk&&plural(ms.tk,'tacle réussi','tacles réussis'),ms.sh&&!ms.g&&plural(ms.sh,'tir','tirs')].filter(Boolean);
@@ -227,7 +229,7 @@ function renderEnd(r,record){
     const li=[...by].map(([n,m])=>`<li>${esc(n)} <b>${m.join(' ')}</b></li>`).join('')||'<li class="none">Pas de but</li>';
     return li};
   const rows=[['Possession',pos,100-pos,'%'],['Tirs',L.shots[0],L.shots[1]],['Tirs cadrés',L.onT[0],L.onT[1]],['Arrêts',L.stops[0],L.stops[1]],
-    ['Tacles réussis',L.slideWin[0]+L.pokeWin[0],L.slideWin[1]+L.pokeWin[1]],['Fautes',(S.foulsBy||[0,0])[0],(S.foulsBy||[0,0])[1]]];
+    ['Changements',...S.changes],['Tacles réussis',L.slideWin[0]+L.pokeWin[0],L.slideWin[1]+L.pokeWin[1]],['Fautes',(S.foulsBy||[0,0])[0],(S.foulsBy||[0,0])[1]]];
   const bars=rows.map(([l,x,y,u=''])=>{const t2=(x+y)||1;return`<div class="sr"><b>${x}${u}</b><span>${l}</span><b>${y}${u}</b><i><u style="width:${x/t2*100}%;background:${tcol(0)}"></u><u style="width:${y/t2*100}%;background:${tcol(1)}"></u></i></div>`}).join('');
   if(S.shootout){const[x,y]=S.shootout.sc;r=x>y?'v':'d'}
   const title={v:'VICTOIRE !',n:'MATCH NUL',d:'DÉFAITE'}[r],badges=endBadges(r);
@@ -235,7 +237,7 @@ function renderEnd(r,record){
   const sub=NET.on?{v:'Victoire en ligne, bien joué !',n:'Égalité parfaite, revanche ?',d:'Ton adversaire a été plus réaliste cette fois.'}[r]:{v:`${TEAM[0].name} ${vb(0,"s'impose","s'imposent")} face ${plur(1)?'aux '+TEAM[1].name.slice(4):'à '+TEAM[1].name} (niveau ${matchRules.difficulty}).`,n:'Rien n\'est joué, à la revanche !',d:`${TEAM[1].name} ${vb(1,'a été plus réaliste','ont été plus réalistes')} cette fois.`}[r];
   const conf=r==='v'&&!RM?Array.from({length:42},(_,i)=>`<span style="left:${(i*37)%100}%;background:${['#ffd23f','#ff5a3c','#3fb6ff','#7ddf5a','#ff8fc0','#b89cf0'][i%6]};animation-delay:${(i%14)*.12}s;animation-duration:${2.4+(i%5)*.35}s"></span>`).join(''):'';
   $('endBody').innerHTML=`<div class="conf" aria-hidden="true">${conf}</div>
-  <div class="eh r-${r}"><h2>${title}</h2>${badges.length?`<div class="ebadge">${badges.map(([i,t])=>`<span><i aria-hidden="true">${i}</i>${esc(t)}</span>`).join('')}</div>`:''}<p>${sub}</p></div>
+  <div class="eh r-${r}"><h2>${title}</h2>${badges.length?`<div class="ebadge">${badges.map(([i,t])=>`<span><i aria-hidden="true">${i}</i>${esc(t)}</span>`).join('')}</div>`:''}<p>${sub} · ${esc(CAMPUS[pitchId].ground)}</p></div>
   <div class="esc"><div class="et"><h3 style="color:${tcol(0)}">${TEAM[0].name}</h3><ul>${scorers(0)}</ul></div><div class="es">${a}<em>–</em>${c}</div><div class="et r"><h3 style="color:${tcol(1)}">${TEAM[1].name}</h3><ul>${scorers(1)}</ul></div></div>
   <div class="eb">
     <div class="mvp"><span class="lab">Joueuse du match</span><div class="ph" style="border-color:${tcol(0)}"><img alt="" src="${img}"></div><h3>${esc(mvp.n)}</h3><q>${esc(mvp.line)}</q>

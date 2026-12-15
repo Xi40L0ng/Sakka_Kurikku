@@ -29,15 +29,15 @@ function aiPace(p){
   return PACE.ai*sv(p)*(p.team?diff.pace:1)*(S.aiSprint.runner===p||S.aiSprint0.runner===p?sprintBoost(p):1)*(p.boost>0?1.18:1);
 }
 function aiOwner(p,dt){
-  const gx=p.team?0:W,dir=p.team?-1:1;p.hold+=dt;
-  if(gkp(p)){move(p,0,0,0,dt);if(p.hold>.7){const m=best(p,p.tr==='relance');if(m)pass(p,m);else kick(p,W/2,p.y+(Math.random()-.5)*300,720,.1)}return}
+  const gx=p.team?0:W,dir=p.team?-1:1,club=teamPlan(p.team),plan=STYLES[club];p.hold+=dt;
+  if(gkp(p)){move(p,0,0,0,dt);if(p.hold>.7){const m=best(p,club==='ganbare'||p.tr==='relance'&&club!=='gourmandes');if(m)pass(p,m);else kick(p,W/2,p.y+(Math.random()-.5)*300,720,.1)}return}
   p.th-=dt;
-  if(p.th<=0){p.th=(p.team?diff.think:.22)*(.7+Math.random()*.6);
-    const dg=Math.hypot(gx-p.x,H/2-p.y),pr=nearOpp(p),rg=(p.tr==='canon'?370:250)*(p.team?diff.shotRange:1);
+  if(p.th<=0){p.th=plan.delay*(p.team?diff.think:.22)*(.7+Math.random()*.6);
+    const dg=Math.hypot(gx-p.x,H/2-p.y),pr=nearOpp(p),rg=plan.shoot*(p.tr==='canon'?370:250)*(p.team?diff.shotRange:1);
     if(dg<rg&&Math.random()<.5+(rg-dg)/450){const ty=H/2+(Math.random()<.5?-1:1)*Math.random()*(GH/2-20);
       launchShot(p,gx,ty,(820+Math.random()*130)*fp(p),(p.team?diff.err:.22)*fa(p)*(p.tr==='canon'&&dg>190?.5:1),null,.75,false);return}
     const pl=S.plan[p.team].att;
-    if(pl&&Math.random()<.38){for(const q of S.P){const a=pl[q.id];if(q.team===p.team&&a&&a.k==='profondeur'&&(a.x-p.x)*dir>60&&lane(p,a)){throughBall(p,q,a.x+dir*10,a.y);return}}}
+    if(pl&&Math.random()<plan.through){for(const q of S.P){const a=pl[q.id];if(q.team===p.team&&a&&a.k==='profondeur'&&(a.x-p.x)*dir>60&&lane(p,a)){throughBall(p,q,a.x+dir*10,a.y);return}}}
     if (dg < 340 && Math.abs(p.y - H/2) > 102 && Math.random() < .4) {
       const receiver = S.P.find(q => q.team === p.team && q.role === 'fwd' && q !== p);
       if (receiver && dist(p,receiver) > 90 && Math.abs(gx - receiver.x) < 225) {
@@ -45,10 +45,15 @@ function aiOwner(p,dt){
         return;
       }
     }
-    if(pr<60&&Math.random()<.6){const m=best(p);if(m){pass(p,m);return}}
-    if(Math.random()<.12){const m=best(p);if(m&&(m.x-p.x)*dir>40){pass(p,m);return}}
+    if(pr<60&&Math.random()<plan.evade){const m=best(p);if(m){pass(p,m);return}}
+    if(p.hold>.15&&Math.random()<plan.relay){const m=best(p);if(m&&(m.x-p.x)*dir>(club==='gourmandes'?-45:40)){pass(p,m);return}}
     let ax=gx-p.x,ay=H/2-p.y;const n=Math.hypot(ax,ay)||1;ax/=n;ay/=n;
     for(const q of S.P){if(q.team===p.team)continue;const d=dist(p,q);if(d<85&&d>0){ax+=(p.x-q.x)/d*(85-d)/55;ay+=(p.y-q.y)/d*(85-d)/55}}
+    if(club==='shimokita'&&pr<110&&dg>95){
+      const rival=S.P.find(q=>q.team!==p.team&&dist(p,q)<pr+1);
+      if(rival){if(!p.feint||p.hold>p.feint.until)p.feint={until:p.hold+.6,side:p.y<80?1:p.y>H-80?-1:rival.y>=p.y?-1:1};
+        ay+=p.feint.side*(110-pr)/58;ax+=dir*.34}
+    }else p.feint=null;
     p.dx=ax;p.dy=ay}
   const n=Math.hypot(p.dx,p.dy)||1;move(p,(p.dx||dir)/n,p.dy/n,aiPace(p),dt);
 }
@@ -116,7 +121,7 @@ function tackles(){const b=S.ball;
     if(o&&o.team!==p.team&&!gkp(o)&&dist(p,o)<PR*2+9){p.hit=true;
       const base=tc(p)+(p.human?.1:p.team?diff.tk*.3:0);
       let c=base*(p.team?diff.tackleQuality:1)-(cl(o)-5)*.025-(o.tr==='mur'?.2:0)-eff(o,'dodgeTac');
-      if(o.dodge>0){o.dodge=0;c=0;say('Esquive !',o.x,o.y-34,'#ffd9a8')}
+      if(o.dodge>0){o.dodge=0;say('Esquive !',o.x,o.y-34,'#ffd9a8');continue}
       const behind=p.fx*o.fx+p.fy*o.fy>.55,ok=Math.random()<clamp(c,.04,.96);
       // Arbitre plus clément, surtout dans la surface (moins de penaltys sifflés pour des contacts légers).
       const box=inBox({team:p.team,x:o.x,y:o.y});
@@ -188,6 +193,7 @@ function reboundOffFrame(b,oldX,oldY,oldZ){
   if(isPost){b.vy=b.vy*.74+(y-post)*15;b.vz=Math.max(b.vz,105+Math.min(speed*.13,115))}
   else{b.vy*=.79;b.vz=(z>FRAME_HEIGHT?1:-1)*Math.max(76,Math.abs(b.vz)*.76)}
   b.deflected=true;b.fire=false;b.glow=null;b.finish=null;b.passTo=null;b.kid++;
+  if(b.shotBy){b.shotBy.rattle=performance.now();netEv('miss',[netIdx(b.shotBy)])}
   S.frameHit={x:dir>0?W:0,y:isPost?post:y,z:isBar?FRAME_HEIGHT:z,bar:isBar,t:performance.now()};
   S.shake=Math.max(S.shake,.32);
   say(isBar?'Barre !':'Poteau !',face,y-z-20,'#fff2a1');
@@ -243,7 +249,7 @@ function endMatch(){if(S.ended)return;if(NET.on)return netEnd();S.ended=true;run
   recTxt();$('end').hidden=false;
   if(LAST_MODE==='run'&&cfg.run){const so=S.shootout,won=so?so.sc[0]>so.sc[1]:a>c,sc=`${a}-${c}${so?`, ${so.sc[0]}-${so.sc[1]} aux tirs au but`:''}`;
     runAfterMatch(won,sc);$('again').hidden=true;$('toSquad').textContent=cfg.run.over?'Voir la fin du tournoi':'Continuer le tournoi';
-    $('rec2').textContent=won?(cfg.run.over==='won'?'🏆 Coupe Sakura remportée !':'Qualifiées pour le tour suivant : +600 ¥.'):'Éliminées. Le tournoi s\'arrête là.'}}
+    $('rec2').textContent=won?(cfg.run.over==='won'?'🏆 Coupe Sakura remportée !':'Qualifiées pour le tour suivant · +'+(cfg.run.stage===1?300:400)+' ¥.'):'Éliminées. Le tournoi s\'arrête là.'}}
 
 // ---------- plan collectif ----------
 const goalX=t=>t?0:W,ownGoalX=t=>t?W:0;
@@ -275,6 +281,27 @@ function planAttack(t,dt){
     if((tx-o.x)*dir>30)A[deep.id]={x:tx,y:clamp(ty,45,H-45),k:'profondeur',run:true};
     if(rest[1]){const r2=rest[1];A[r2.id]={x:clamp(o.x+dir*90,40,W-40),y:clamp(H/2-side*70,45,H-45),k:'relais'}}
   }
+  const club=teamPlan(t),tilt=clubTilt(t);
+  if(!wing||!final){
+    if(club==='gourmandes'){
+      // Deux relais proches, de part et d’autre de la porteuse.
+      const offset=o.y<115?1:o.y>H-115?-1:side;
+      A[sup.id]={x:o.x-dir*36,y:o.y+offset*81,k:'soutien'};
+      if(rest[0])A[rest[0].id]={x:o.x+dir*112,y:o.y+offset*50,k:'relais',run:true};
+      if(rest[1])A[rest[1].id]={x:o.x+dir*41,y:o.y-offset*102,k:'relais'};
+    }else if(club==='ganbare'){
+      const safety=rest[1];if(safety)A[safety.id]={x:ownGoalX(t)+dir*clamp(Math.abs(o.x-ownGoalX(t))*.65,128,418),y:H/2-side*64,k:'couverture'};
+      if(rest[0])A[rest[0].id]={x:lineX+dir*76,y:H/2+side*105,k:'profondeur',run:true};
+    }else if(club==='orages'){
+      A[sup.id]={x:o.x+dir*66,y:o.y+side*115,k:'relais',run:true};
+      if(rest[1])A[rest[1].id]={x:o.x+dir*175,y:H/2-side*130,k:'profondeur',run:true};
+    }else if(club==='shimokita'){
+      A[sup.id]={x:o.x-dir*74,y:o.y+side*144,k:'soutien'};
+      if(rest[1])A[rest[1].id]={x:o.x+dir*95,y:H/2-side*184,k:'écart'};
+      if(rest[0])A[rest[0].id]={x:o.x+dir*(165+Math.sin(S.t*1.6)*55),y:H/2+side*151,k:'profondeur',run:true};
+    }
+  }
+  for(const a of Object.values(A)){a.x=clamp(a.x+tilt*.46,30,W-30);a.y=clamp(a.y,36,H-36)}
   pl.att=A;
 }
 function planDefense(t,dt){
@@ -295,6 +322,22 @@ function planDefense(t,dt){
     const p=free.reduce((a,c)=>dist(c,m)<dist(a,m)?c:a);free.splice(free.indexOf(p),1);
     const dg=Math.hypot(own-m.x,H/2-m.y)||1;
     A[p.id]={x:m.x+(own-m.x)/dg*26+(o.x-m.x)*.18,y:m.y+(H/2-m.y)/dg*26+(o.y-m.y)*.18,k:'mark'};
+  }
+  const club=teamPlan(t),dir=t?-1:1,dep=Math.abs(o.x-own),tilt=clubTilt(t);
+  if(club==='ganbare'&&dep>205){
+    // L’attaquante attend au milieu, trois joueuses resserrent les lignes devant la surface.
+    for(const [i,p] of byBall.entries())if(!p.human||AUTO){
+      if(!i&&dep<420)continue;
+      A[p.id]={x:own+dir*Math.min(dep*.76,(p.role==='def'?134:p.role==='fwd'?355:217)),
+        y:H/2+(p.hy-H/2)*.52+(o.y-H/2)*.3,k:'bloc'};
+    }
+  }else if(club==='orages'&&cover&&dep>250&&(!cover.human||AUTO)){
+    A[cover.id]={x:o.x-dir*38,y:o.y+(o.y<H/2?37:-37),k:'pression'};
+  }
+  for(const a of Object.values(A))if(!a.press){
+    a.x=clamp(a.x+tilt*.65+dir*(club==='orages'&&dep>310&&a.k==='mark'?51:club==='ganbare'?-14:0),24,W-24);
+    if(club==='gourmandes')a.y=a.y*.78+o.y*.22;
+    if(club==='shimokita'&&a.k==='mark')a.y+=a.y<H/2?-26:26;
   }
   bl.asg=A;
 }

@@ -38,7 +38,7 @@ tButton('tSlide',()=>{if(!running)return;tAct.kind='slide';tAct.held=false;tAct.
 tButton('tSw',()=>manualSwitch());
 // Ce que la joueuse vise : le joystick dit où aller ; pendant un tir, le but ; pendant une passe, la direction du pouce.
 function touchSync(){
-  if(!S||!running)return;
+  if(!S||!running||benchOpen())return;
   const h=hum();if(!h)return;
   const b=S.ball,now=performance.now(),m=Math.min(1,Math.hypot(stick.x,stick.y)),on=m>.18,dx=on?stick.x/m:0,dy=on?stick.y/m:0;
   tSprint=m>.93;
@@ -67,7 +67,7 @@ function drawTouchCue(){
 function touchLayout(){
   const want=TOUCH&&!$('stadium').hidden;
   if(want!==TM){TM=want;document.documentElement.classList.toggle('tm',TM);resize()}
-  document.documentElement.classList.toggle('tplay',TM&&running&&!S?.paused&&S?.state!=='goal');
+  document.documentElement.classList.toggle('tplay',TM&&running&&!benchOpen()&&!S?.paused&&S?.state!=='goal');
 }
 function goFull(){
   if(!TOUCH)return;const d=document.documentElement;

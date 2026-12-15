@@ -59,6 +59,7 @@ const portraitData = {
 "yun": "img/portraits/yun.webp",
 "lil": "img/portraits/lil.webp",
 "sor": "img/portraits/sor.webp",
+"rin":"img/portraits/rin.webp",
 "kae": "img/portraits/kae.webp",
 "nin": "img/portraits/nin.webp",
 "chl": "img/portraits/chl.webp",
@@ -92,6 +93,7 @@ const miniFaceData = {
 "yun": "img/visages/yun.webp",
 "lil": "img/visages/lil.webp",
 "sor": "img/visages/sor.webp",
+"rin":"img/visages/rin.webp",
 "kae": "img/visages/kae.webp",
 "nin": "img/visages/nin.webp",
 "chl": "img/visages/chl.webp",
@@ -176,26 +178,24 @@ const cardPortraitResize = new ResizeObserver(entries => {
 const grade=v=>v>=10?'S':v>=9?'A':v>=8?'B':v>=7?'C':v>=6?'D':v>=5?'E':v>=4?'F':'G';
 const GC={S:'#f2b705',A:'#ff8a2a',B:'#ff5fa2',C:'#5cc23a',D:'#2fb8c9',E:'#b06ad8',F:'#4a9be0',G:'#9a98b4'};
 function cut(p,txt){S.cut={id:p.id,team:p.team,n:p.n,txt,t:performance.now()}}
-function drawCut(now){const c=S.cut;if(!c)return;const k=(now-c.t)/1100;if(k>1){S.cut=null;return}
-  const e=RM?0:k<.18?(1-k/.18):k>.82?-(k-.82)/.18:0,ox=e*W,y0=H*.58,h=118;
-  cx.save();cx.translate(ox,0);cx.globalAlpha=k>.82?1-(k-.82)/.18:1;
-  const band=()=>{cx.beginPath();cx.moveTo(-40,y0+18);cx.lineTo(W+40,y0-18);cx.lineTo(W+40,y0+h-18);cx.lineTo(-40,y0+h+18);cx.closePath()};
-  cx.fillStyle=TEAM[c.team].col;band();cx.fill();
-  cx.strokeStyle='#fff';cx.lineWidth=5;cx.beginPath();cx.moveTo(-40,y0+12);cx.lineTo(W+40,y0-24);cx.moveTo(-40,y0+h+24);cx.lineTo(W+40,y0+h-12);cx.stroke();
-  const portrait = pimg(c.id,c.team,'joy');
-  cx.save();
-  cx.beginPath();
-  cx.arc(171, y0 + 56, 49, 0, Math.PI * 2);
-  cx.lineWidth = 5;
-  cx.strokeStyle = '#fff';
-  cx.stroke();
-  cx.clip();
-  cx.drawImage(portrait, 116, y0 + 2, 110, 110);
-  cx.restore();
-  cx.textAlign='left';cx.textBaseline='middle';cx.font='italic 900 46px "M PLUS Rounded 1c","Russo One",sans-serif';cx.lineJoin='round';cx.lineWidth=9;cx.strokeStyle='#2a1a14';
-  cx.strokeText(c.txt,280,y0+44);cx.fillStyle='#fff';cx.fillText(c.txt,280,y0+44);
-  cx.font='800 20px "M PLUS Rounded 1c",Inter,sans-serif';cx.lineWidth=5;cx.strokeText(c.n,284,y0+86);cx.fillStyle='#ffd23f';cx.fillText(c.n,284,y0+86);
-  cx.restore()}
+function drawCut(now){
+  if(S.cut&&now-S.cut.t>900)S.cut=null;
+  if(S.state!=='play'||S.freeze>0)return;
+  const fx=S.skillFx.at(-1),q=S.tx.at(-1),u=S.cut;
+  const text=u?u.txt+'   ·   '+u.n:q&&now-q.b<830&&!q.t.startsWith('Une-deux')?q.t:fx?fx.p.n.split(' ')[0]+'   ·   '+fx.s.n:'';
+  if(text)ribbon(text,W/2,-15,350,u?'#ffe599':'#f1f8ff');
+}
+function signatureFinish(now){
+  const sc=S.scorer,sig=S.finisher||(S.ball.glow&&SIGNATURE[sc?.id]);
+  if(!sc||!sig)return;
+  const x0=RM?0:-310*Math.max(0,1-(S.reel&&!S.skipFilm?1.53-S.msgT:3-S.msgT)*5);
+  cx.save();cx.translate(x0,H*.57);cx.beginPath();cx.moveTo(-PX,5);cx.lineTo(291,-18);cx.lineTo(233,86);cx.lineTo(-PX,105);cx.closePath();
+  cx.fillStyle=sig.edge;cx.fill();cx.lineWidth=6;cx.strokeStyle=sig.hot;cx.stroke();cx.clip();
+  const img=pimg(sc.id,sc.team,'joy'),eyeLine={yun:182,nin:120,emi:96};
+  cx.drawImage(img,-PX-21,-(eyeLine[sc.id]||130),400,400);
+  cx.fillStyle='#1a1944d9';cx.fillRect(-PX,61,370,50);cx.font='italic 900 19px sans-serif';cx.fillStyle=sig.core;
+  cx.textAlign='left';cx.textBaseline='middle';cx.fillText(sig.label.toUpperCase(),-PX+23,77,265);cx.restore();
+}
 function drawScorer(now){const sc=S.scorer;if(!sc)return;const t=3-S.msgT;if(t<.2)return;
   const k=Math.min(1,(t-.2)/.45),e=RM?1:1+2.2*Math.pow(k-1,3)+1.2*Math.pow(k-1,2),sz=250,x=W-sz-20+(1-e)*(sz+80),y=H-sz-14+(RM?0:Math.sin(t*5)*4);
   cx.save();cx.translate(x+sz/2,y+sz/2);

@@ -30,6 +30,7 @@ const FIELD=[
  ['lil','Lila Plume','L',7,7,10,5,9,7,'#ffe3d3','bob','#b89cf0','#d8508a','flower','#ffffff','',8,'Exactement comme prévu~','chef'],
  ['sor','Sora Éclair','L',10,8,7,3,8,7,'#f1c3a2','pony','#7cc8f5','#2a9a8a','clip','#ffffff','',7,'Trop rapide pour toi !','fusee'],
  ['kae','Kaede Rempart','L',7,5,6,10,7,9,'#f9d4bf','braid','#b5532e','#3f8a3a','band','#ff5a3c','',4,'On ne passe pas, désolée !','aspi'],
+ ['rin','Rin Tempo','O',8,5,7,7,9,6,'#e6956e','pony','#60183e','#c36a12','clip','#ffbd31','',17,'T’as raté le dernier temps !','magie'],
  ['nin','Nina Volée','O',7,9,7,4,8,6,'#f9d4bf','side','#ff9a4a','#3a6ed8','ribbon','#ffffff','',11,'Une volée, ça te dit ?','volee'],
  ['chl','Chloé Caramel','O',7,8,9,4,9,6,'#f1c3a2','wavy','#9a5a2e','#c04ab0','ribbon','#3a5bd8','#f4ece4',14,'Hihi, tu ne l\'as pas vue venir !','magie'],
  ['aka','Akari Soleil','O',8,7,8,5,7,10,'#ffe3d3','buns','#ffd44a','#e07a2a','star','#ff5a3c','',6,'Encore un tour de terrain !','moteur'],
@@ -63,17 +64,29 @@ const cost=id=>TIER[DB[id].t].c;
 // Équipes toutes faites (mode « Équipes ») : on choisit 5 titulaires dans l'effectif, sans budget.
 const CLUBS=[
   {id:'orages',logo:'img/clubs/orages.webp',name:'Tenki Blue Diamonds',emb:'◆',emb2:'☁',tag:'Côté météo',col:'#2f5bea',dk:'#17318f',away:{col:'#f2f5ff',dk:'#2f5bea',gk:'#e0485a',gkd:'#8a1e2c'},gk:'#ffc21a',gkd:'#a87800',ids:['yun','sor','mae','lou','aka','mik','yuk']},
-  {id:'gourmandes',logo:'img/clubs/gourmandes.webp',name:'Wagashi Kyoto',emb:'✿',emb2:'🍡',tag:'Côté gourmand et jardin',away:{col:'#8cbf4a',dk:'#3f6a1e',gk:'#9b5cff',gkd:'#5b2fb0'},col:'#ff6fae',dk:'#b03a72',gk:'#5fc24a',gkd:'#2f7a22',ids:['chl','ros','han','ine','zoe','rei']},
+  {id:'gourmandes',logo:'img/clubs/gourmandes.webp',name:'Wagashi Kyoto',emb:'✿',emb2:'🍡',tag:'Côté gourmand et jardin',away:{col:'#8cbf4a',dk:'#3f6a1e',gk:'#9b5cff',gkd:'#5b2fb0'},col:'#ff6fae',dk:'#b03a72',gk:'#5fc24a',gkd:'#2f7a22',ids:['chl','ros','han','ine','zoe','rei','pau']},
   {id:'ganbare',logo:'img/clubs/ganbare.webp',name:'Ganbare United',tag:'Côté cœur vaillant',ink:'#1b1b1f',cg:['#ffffff','#b9bac4'],emb:'✊',emb2:'♥',col:'#f4f4f4',dk:'#1b1b1f',away:{col:'#1f1f24',dk:'#f4f4f4',gk:'#2fc4a8',gkd:'#147a66'},gk:'#ff9f1c',gkd:'#a85a00',ids:['cla','suz','tin','nao','mei','fif']},
-  {id:'shimokita',name:'Shimokita Neighbors',logo:'img/clubs/shimokita.webp',tag:'Le club du quartier',emb:'🏮',emb2:'♪',col:'#7d1fa5',dk:'#3b0b44',away:{col:'#f6a61e',dk:'#3b0b44'},gk:'#3fd06a',gkd:'#1d7a39',ids:['lea','jad','nin','emi','lil']}];
+  {id:'shimokita',name:'Shimokita Neighbors',logo:'img/clubs/shimokita.webp',tag:'Le club du quartier',emb:'🏮',emb2:'♪',col:'#7d1fa5',dk:'#3b0b44',away:{col:'#f6a61e',dk:'#3b0b44'},gk:'#3fd06a',gkd:'#1d7a39',ids:['lea','rin','nin','emi','lil','jad']}];
 const CLUB=Object.fromEntries(CLUBS.map(c=>[c.id,c]));
-
+for(const c of CLUBS)c.group=[...c.ids];
+const STYLES={
+ ganbare:{title:'Bloc bas · Contres',hint:'Protège l’axe et lance une attaquante en profondeur. Laisse les ailes libres.',shoot:.88,delay:1,through:.69,relay:.19,evade:.52},
+ orages:{title:'Pressing haut · Tirs lointains',hint:'Presse à deux et frappe de loin. Espace libre derrière la défense.',shoot:1.23,delay:.86,through:.57,relay:.22,evade:.57},
+ gourmandes:{title:'Possession · Jeu court',hint:'Forme des triangles et cherche la passe courte. Peu de profondeur.',shoot:.82,delay:.83,through:.1,relay:.66,evade:.84},
+ shimokita:{title:'Dribbles · Jeu libre',hint:'Écarte le bloc pour isoler la porteuse en duel. Repli plus difficile.',shoot:1,delay:.9,through:.24,relay:.08,evade:.28},
+ draft:{title:'Jeu équilibré',hint:'Soutien et appels en profondeur.',shoot:1,delay:1,through:.38,relay:.12,evade:.6}
+};
+function teamPlan(t){return TEAM[MIR?1-t:t]?.clubId||'draft'}
+function clubTilt(t){return (t===0?TS[curTac()]||0:0)*(t?-1:1)}
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const cfg={run:null,runWins:0,homeLvl:0,kitMe:'home',kitVs:'home',mode:'draft',club:'orages',vs:'gourmandes',sqs:{},d:'normal',len:180,tac:'eq',f:'all',sq:[],rec:{v:0,n:0,d:0},bestStyle:0,sound:true};
+const cfg={nickname:'',seenOutfits:1,outfit:0,netGames:0,netWins:0,duels:0,replays:true,grounds:{},reserves:[],runLvl:"normal",run:null,runWins:0,homeLvl:0,kitMe:'home',kitVs:'home',mode:'draft',club:'orages',vs:'gourmandes',sqs:{},d:'normal',len:180,tac:'eq',f:'all',sq:[],rec:{v:0,n:0,d:0},bestStyle:0,sound:true,musicVol:80,standsVol:80,fxVol:80};
 try{const s=JSON.parse(localStorage.getItem('clic-frappe3')||'{}');for(const k in cfg)if(s[k]!=null)cfg[k]=s[k];cfg.sq=cfg.sq.filter(id=>DB[id])}catch(e){}
+if(!cfg.grounds||typeof cfg.grounds!=='object'||Array.isArray(cfg.grounds))cfg.grounds={};if(!Array.isArray(cfg.reserves))cfg.reserves=[];
 if(!CLUB[cfg.club])cfg.club=CLUBS[0].id;if(!CLUB[cfg.vs])cfg.vs=CLUBS[1].id;if(!['club','run'].includes(cfg.mode))cfg.mode='draft';
 if(!cfg.sqs||typeof cfg.sqs!=='object')cfg.sqs={};if(!Array.isArray(cfg.sqs.draft))cfg.sqs.draft=cfg.mode==='draft'?[...cfg.sq]:[];
-for(const k in cfg.sqs)cfg.sqs[k]=Array.isArray(cfg.sqs[k])?cfg.sqs[k].filter(id=>DB[id]&&(k==='draft'||CLUB[k]?.ids.includes(id))):[];
+for(const k in cfg.sqs)cfg.sqs[k]=Array.isArray(cfg.sqs[k])?cfg.sqs[k].filter(id=>DB[id]&&(k==='draft'||CLUB[k]?.group.includes(id))):[];
+// Une ancienne feuille de match avec l’invitée ne doit pas laisser une place vide.
+if(cfg.sqs.shimokita?.length===4&&!cfg.sqs.shimokita.includes('rin'))cfg.sqs.shimokita.push('rin');
 if(cfg.mode==='club')cfg.sq=[...(cfg.sqs[cfg.club]||[])];
 const save=()=>{try{localStorage.setItem('clic-frappe3',JSON.stringify(cfg))}catch(e){}};
 let diff=DIFF[cfg.d]||DIFF.normal,S=null,scale=1,dpr=1,last=0,running=false,AC=null,mix=null,muted=!cfg.sound,lastClk='',OPP=[];

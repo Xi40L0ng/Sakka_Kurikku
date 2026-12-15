@@ -116,7 +116,7 @@ function update(dt,realDt=dt){
   if(S.freeze>0){S.freeze-=dt;if(S.freeze<=0)sfx('whistle');shootReq=passReq=slideReq=false;if(NET.on){const g=NET.gin;g.shootReq=g.passReq=g.slideReq=false;NET.pendingSw=false}return}
   if(S.state==='set'){updateSet(dt);return}
   if(S.shootout){shootoutStep(dt);return}
-  S.t-=dt;if(S.t<=0){S.t=0;hud();if(LAST_MODE==='run'&&!NET.on&&S.score[0]===S.score[1]&&!S.shootout)return startShootout();return endMatch()}
+  tickRotation(Math.min(S.t,dt));S.t-=dt;if(S.t<=0){S.t=0;hud();if((LAST_MODE==='run'&&!NET.on||cupOn())&&S.score[0]===S.score[1]&&!S.shootout)return startShootout();return endMatch()}
   humanStep(dt,realDt);if(NET.on)withGuest(()=>humanStep(dt,realDt));
 
   if(b.owner)S.log.poss[b.owner.team]+=dt;

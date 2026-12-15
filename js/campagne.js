@@ -2,8 +2,8 @@
 // Une partie = 3 matchs à élimination directe. Avant chaque match, deux étapes où l'on choisit entre deux cases.
 // Une défaite élimine ; un nul se joue aux tirs au but. Tout l'état de la partie vit dans cfg.run (sauvegardé).
 const RUN_STAGES=[
-  {name:'Quart de finale',club:'shimokita',ids:()=>lineup(CLUB.shimokita.ids),
-    story:"Premier tour face au club du quartier. Elles frappent fort, mais leur gardienne laisse passer des choses."},
+  {name:'Quart de finale',club:'shimokita',ids:()=>best5('shimokita'),
+    story:"Premier tour face aux voisines du quartier. Rin change de rythme balle au pied. Anticipe ses crochets et attaque dans son dos."},
   {name:'Demi-finale',club:'gourmandes',ids:()=>best5('gourmandes'),
     story:"Wagashi Kyoto t'attend, avec Rei Gaufrette dans les cages. Ici, il faudra marquer des buts propres."},
   {name:'Finale',club:'orages',ids:()=>best5('orages'),
@@ -23,7 +23,7 @@ function runNew(){
   // Pas de mercato à la toute première étape : avec 600 ¥, on ne peut rien acheter d'utile.
   const types=Object.keys(NODE),map=RUN_STAGES.map((_,si)=>[0,1].map(k=>shuffle(si===0&&k===0?types.filter(t=>t!=='merc'):types).slice(0,2)));
   cfg.run={stage:0,step:0,map,picked:[],lvl:RUN_LVL[cfg.runLvl]?cfg.runLvl:'normal',gold:600,morale:0,coh:0,roster:[...RUN_START],bonus:{},fatigue:{},next:{all:[0,0,0,0,0,0],by:{}},seen:[],
-    log:['Ganbare United reçoit une invitation pour la Coupe Sakura des petits clubs. Trois matchs, aucune seconde chance.'],over:null,lastScore:null};
+    log:['Ganbare United représente l’Université de Shionagi en Coupe Sakura. Trois matchs, aucune seconde chance.'],over:null,lastScore:null};
   save();
 }
 const RUN=()=>cfg.run;
@@ -53,13 +53,17 @@ function runCompo(){const r=RUN(),xi=runLineup(),bench=r.roster.filter(id=>!xi.i
 // Appliqué juste après la création du match : stats de la partie, moral, cohésion, fatigue.
 function runApplyMatch(){
   const r=RUN();if(!r)return;
-  for(const p of S.P){if(p.team!==0)continue;
-    p.st=DB[p.id].st.map((v,i)=>clamp(runEff(p.id,i)+(DB[p.id].gk?0:(i===0||i===1?r.morale*.1:i===2||i===4?r.coh*.06:0)),0,STAT_MAX));
-    p.stam=clamp(1-(r.fatigue[p.id]||0),.4,1)}
+  for(const p of S.P)if(!p.team)cupCondition(p);
+
+
 }
 function runAfterMatch(won,score){
-  const r=RUN();const st=RUN_STAGES[r.stage],xi=runLineup();
-  for(const id of r.roster)r.fatigue[id]=xi.includes(id)?Math.min(.5,(r.fatigue[id]||0)+.25):Math.max(0,(r.fatigue[id]||0)-.15);
+  const r=RUN(),st=RUN_STAGES[r.stage];
+  for(const id of r.roster){
+    const fraction=clamp((S.minutes[id]||0)/(S.elapsed||1),0,1);
+    r.fatigue[id]=clamp((r.fatigue[id]||0)+.25*fraction-.15*(1-fraction),0,.5);
+  }
+
   r.next={all:[0,0,0,0,0,0],by:{}};r.lastScore=score;
   if(!won){r.over='lost';r.log.push(`Éliminées en ${st.name.toLowerCase()} (${score}).`);save();return}
   const prize=[300,400,0][r.stage];r.gold+=prize;r.log.push(`${st.name} gagnée (${score})${prize?` : +${prize} ¥`:''}.`);
@@ -141,8 +145,8 @@ function nodeBody(){
 }
 function renderRun(){
   const el=$('runUI'),r=RUN();
-  if(!r){el.innerHTML=`<div class="rn-intro"><h3>🌸 Coupe Sakura des petits clubs</h3>
-    <p>Ganbare United, dernières du championnat amateur, reçoivent une invitation inattendue : trois matchs à élimination directe contre des équipes bien plus fortes. Six joueuses, 600 ¥ et beaucoup de cœur.</p>
+  if(!r){el.innerHTML=`<div class="rn-intro"><h3>🌸 Coupe Sakura interuniversitaire</h3>
+    <p>Ganbare United représente l’Université de Shionagi. Dernières du championnat universitaire, les six joueuses de l’île ont reçu une invitation pour la Coupe Sakura. Trois matchs à élimination directe et 600 ¥ pour se préparer.</p>
     <div class="rn-lvl">${Object.entries(RUN_LVL).map(([k,v])=>`<button data-act="lvl" data-l="${k}" class="${(cfg.runLvl||'normal')===k?'on':''}">${v.n}</button>`).join('')}</div>
     <p class="rn-eff">${{facile:'Adversaires en Facile, finale en Normal.',normal:'Adversaires en Normal, finale en Pro.',pro:'Tous les adversaires en Pro.'}[cfg.runLvl||'normal']}</p>
     <p class="rn-eff">Une défaite et c'est fini. Un nul se règle aux tirs au but.${cfg.runWins?` Coupes gagnées : ${cfg.runWins}.`:''}</p>
@@ -157,7 +161,7 @@ function renderRun(){
       return `<div class="rn-col">${pair.map(t=>`<button class="rn-node${now?' on':''}${chosen===t?' chosen':''}" data-act="node" data-t="${t}" ${now?'':'disabled'} title="${NODE[t].n}">${NODE[t].ic}<small>${NODE[t].n}</small></button>`).join('')}</div>`}).join('')}
       <div class="rn-col"><button class="rn-node match${si===r.stage&&r.step>=2&&!RUN_OPEN?' on':''}" data-act="match" ${si===r.stage&&r.step>=2&&!RUN_OPEN?'':'disabled'}>⚽<small>${esc(CLUB[s.club].name)}</small></button></div></div></div>`).join('');
   el.innerHTML=head+`<div class="rn-map">${map}</div>`+
-    (RUN_OPEN?`<div class="rn-panel">${nodeBody()}</div>`:r.step>=2?`<div class="rn-panel"><h3>⚽ ${st.name} · ${esc(CLUB[st.club].name)} ${starTxt(starsOf(st.ids()))} <small class="rn-d">IA ${{facile:'Facile',normal:'Normal',pro:'Pro'}[runDiff()]}</small></h3><p>${esc(st.story)}</p>${runCompo()}<button class="go" data-act="match">Jouer le match</button></div>`:
+    (RUN_OPEN?`<div class="rn-panel">${nodeBody()}</div>`:r.step>=2?`<div class="rn-panel"><h3>⚽ ${st.name} · ${esc(CLUB[st.club].name)} ${starTxt(starsOf(st.ids()))} <small class="rn-d">IA ${{facile:'Facile',normal:'Normal',pro:'Pro'}[runDiff()]}</small></h3><p>${esc(CLUB[st.club].uni)} · ${esc(st.story)}</p>${runCompo()}${groundChooser('run')}<button class="go" data-act="match">Jouer le match</button></div>`:
      `<p class="rn-hint">${esc(r.log[r.log.length-1])}<br>Choisis ta prochaine étape sur la carte.</p>`)+
     `<button class="ghost rn-quit" data-act="quit">Abandonner la partie</button>`;
 }
@@ -189,7 +193,8 @@ $('runUI').addEventListener('click',e=>{
 let quitArmed=0;function confirmQuit(){const now=performance.now();if(now-quitArmed<2500)return true;quitArmed=now;const q=$('runUI').querySelector('.rn-quit');if(q)q.textContent='Appuie encore pour abandonner';return false}
 // ----- tirs au but -----
 function startShootout(){
-  S.shootout={n:0,sc:[0,0],k:[0,0],wait:0,order:[0,1].map(t=>S.P.filter(p=>p.team===t&&!gkp(p)).sort((a,b)=>b.st[1]-a.st[1]))};
+  if(benchOpen())closeBench();clearPitchInput();
+  $('hB').disabled=true;S.shootout={n:0,sc:[0,0],k:[0,0],wait:0,order:[0,1].map(t=>S.P.filter(p=>p.team===t&&!gkp(p)).sort((a,b)=>b.st[1]-a.st[1]))};
   S.sub='Tirs au but !';say('Tirs au but !',W/2,H/2-60,'#ffd23f');sfx('whistle');soNext();
 }
 function soDecided(){const o=S.shootout,[a,b]=o.sc,[ka,kb]=o.k;
@@ -197,8 +202,20 @@ function soDecided(){const o=S.shootout,[a,b]=o.sc,[ka,kb]=o.k;
   return ka===kb&&a!==b}
 function soNext(){const o=S.shootout;if(soDecided())return endMatch();
   const t=o.n%2,taker=o.order[t][Math.floor(o.n/2)%o.order[t].length];
+  clearPitchInput();
+  if(NET.on){NET.gin.shootReq=NET.gin.passReq=false;NET.gin.mouse.down=false;NET.gin.charge=0}
   setPiece('pen',t,0,0,taker);
 }
 function soRecord(p,goal){const o=S.shootout;o.k[p.team]++;if(goal)o.sc[p.team]++;o.n++;o.wait=1.6;
   say(goal?'Réussi !':'Manqué !',W/2,70,goal?'#7dffa0':'#ff8a7a')}
-function shootoutStep(dt){const o=S.shootout;ballPhys(dt,false);o.wait-=dt;if(o.wait<=0)soNext()}
+function shootoutStep(dt){
+ const o=S.shootout,b=S.ball;
+ shootReq=passReq=false;if(NET.on)NET.gin.shootReq=NET.gin.passReq=false;
+ if(b.penOutcome==='save'&&Math.abs(goalX(b.shotBy?.team||0)-b.x)<23)penCheck();
+ ballPhys(dt,b.penOutcome==='goal');
+ if(b.penOutcome==='goal'&&(b.x<-12||b.x>W+12)){
+   if(o.cheered!==o.n){o.cheered=o.n;sfxGoal(b.x>W)}
+   b.vx*=.1;b.vy*=.1
+ }
+ o.wait-=dt;if(o.wait<=0)soNext()
+}
