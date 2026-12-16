@@ -1,7 +1,7 @@
 // ---------- bonus ----------
 function combo(n,txt,x,y){S.combo+=n;if(S.combo>=3)for(const q of S.P)if(q.team===0)trig(q,'combo3');S.comboT=5;S.best=Math.max(S.best,S.combo);S.style+=40*n*S.combo;S.ot++;say(`${txt} x${S.combo}`,x,y,'#ffd23f')}
 function mateAt(h){let m=null,md=1e9;for(const q of S.P){if(q.team||q===h||gkp(q))continue;const d=Math.hypot(q.x-mouse.x,q.y-mouse.y);if(d<md&&dist(q,h)>40){md=d;m=q}}return[m,md]}
-function runAfter(h){h.run=1.3;h.rx=clamp(h.x+170,30,W-30);h.ry=clamp(h.y+(H/2-h.y)*.3,30,H-30)}
+function runAfter(h){if(Centre.follow(h))return;h.run=1.3;h.rx=clamp(h.x+170,30,W-30);h.ry=clamp(h.y+(H/2-h.y)*.3,30,H-30)}
 function strikeContact(p, assisted=false) {
   const b = S.ball;
   if (b.owner || b.z > AIR.max + (assisted?8:0)) return null;
@@ -13,10 +13,10 @@ function strikeContact(p, assisted=false) {
 }
 function launchShot(p,x,y,power,error,finish,charge,fire){
   const signature=SIGNATURE[p.id];
-  const special=signature&&(!p.team||diff.signature&&Math.random()<.4)&&(p.id==='nin'?finish==='volley':charge>=.62);
+  const special=signature&&(!p.team?(isManaging()?Math.random()<.52:true):diff.signature&&Math.random()<.4)&&(p.id==='nin'?finish==='volley':charge>=.62);
   kick(p,x,y,power*1.22*(p.team?diff.shotPower:1)*(special?1.27:1),error,finish,false,true);
   const b=S.ball;
-  b.shotBy=p;S.log.shots[p.team]++;pls(p).sh++;b.fromSet=S.state==='set'?S.sp.type:null;
+  b.shotBy=p;if(!S.shootout||!isManaging()){S.log.shots[p.team]++;pls(p).sh++}b.fromSet=S.state==='set'?S.sp.type:null;
   if(inBox({team:1-p.team,x:p.x,y:p.y})){const gk=S.P.find(q=>q.team!==p.team&&gkp(q));if(gk)trig(gk,'boxShot')}
   b.fire=!!fire;
   b.glow=special?signature:fire?DEFAULT_FIRE:null;
@@ -115,7 +115,11 @@ function update(dt,realDt=dt){
   if(S.state==='goal'){S.msgT-=dt;ballPhys(dt,true);if(S.msgT<=0){S.state='play';kickoff(S.next);if(S.askMercy){S.askMercy=false;S.paused=true;$('mercyP').textContent=`Tu mènes ${S.score[0]} à ${S.score[1]}. Tu peux arrêter et empocher la victoire, ou continuer pour soigner la différence de buts et tes points de style.`;$('mercy').hidden=false}}return}
   if(S.freeze>0){S.freeze-=dt;if(S.freeze<=0)sfx('whistle');shootReq=passReq=slideReq=false;if(NET.on){const g=NET.gin;g.shootReq=g.passReq=g.slideReq=false;NET.pendingSw=false}return}
   if(S.state==='set'){updateSet(dt);return}
-  if(S.shootout){shootoutStep(dt);return}
+  if(S.shootout)return;
+  if(isManaging()&&!S.manager.half&&S.t-dt<=matchRules.length*.5){
+    const mid=matchRules.length*.5;tickRotation(Math.max(0,S.t-mid));S.t=mid;
+    S.manager.halfShots=[...S.log.shots];S.manager.halfScore=[...S.score];S.manager.half=true;S.manager.phase='break';kickoff(1);clock();sfx('whistle');openBench();return;
+  }
   tickRotation(Math.min(S.t,dt));S.t-=dt;if(S.t<=0){S.t=0;hud();if((LAST_MODE==='run'&&!NET.on||cupOn())&&S.score[0]===S.score[1]&&!S.shootout)return startShootout();return endMatch()}
   humanStep(dt,realDt);if(NET.on)withGuest(()=>humanStep(dt,realDt));
 
@@ -126,7 +130,7 @@ function update(dt,realDt=dt){
   const ch=[chaser(0),chaser(1)];
   updateAISprint(ch[1],dt);if(AUTO)updateAISprint(ch[0],dt,0);
   aiLoop(dt,ch,null)}
-  separate();keepBoxClear();tackles();if(S.state!=='play')return;penCheck();ballPhys(dt,false);if(!AUTO)playBuffered(hum());if(NET.on)withGuest(()=>playBuffered(hum()));pickup();
+  separate();keepBoxClear();tackles();if(S.state!=='play')return;ballPhys(dt,false);if(!AUTO)playBuffered(hum());if(NET.on)withGuest(()=>playBuffered(hum()));pickup();
 }
 // Relance de la gardienne : tant qu'elle a le ballon dans sa surface, les adversaires n'ont pas le droit d'y entrer.
 function keepBoxClear(){
@@ -138,7 +142,7 @@ function keepBoxClear(){
     if(dm===dFront){p.x=front;p.vx=t?Math.min(0,p.vx):Math.max(0,p.vx)}else if(dm===dTop){p.y=y0-m;p.vy=Math.min(0,p.vy)}else{p.y=y1+m;p.vy=Math.max(0,p.vy)}
     if(p.human&&S.boxNote!==S.ball.kid){S.boxNote=S.ball.kid;say('Relance : surface interdite',p.x,p.y-34,'#ffd9a8')}}
 }
-function humanStep(dt,realDt){const b=S.ball;
+function humanStep(dt,realDt){if(isManaging())return;const b=S.ball;
   if(MIR&&NET.pendingSw){NET.pendingSw=false;manualSwitch()}
   autoSwitch(dt);const h=hum();
   if(!AUTO){
@@ -217,7 +221,7 @@ function aiLoop(dt,ch,only){const b=S.ball;
       const ch=clamp((.35+saveP(p,0)*.6-(o.st[4]-5)*.03)*(p.team?diff.save:1),.3,.95);
       if(Math.random()<ch){take(p);o.stun=.35;o.vx*=.3;o.vy*=.3;S.log.saves[p.team]++;say('Dans les pieds !',p.x,p.y-30,'#9fe8ff');sfx('tackle',p.x);continue}
       p.cd=1.1;p.stun=.5;p.vx=p.vy=0;say('Dribblée !',p.x,p.y-30,'#ffd23f');continue}
-    const o=b.owner,rate=(p.team?diff.tk*8:.9)*(gkp(p)?1:.6+p.st[3]*.08);
+    const o=b.owner,rate=(p.team?diff.tk*8:isManaging()?1.49:.9)*(gkp(p)?1:.6+p.st[3]*.08);
     if(o&&o.team!==p.team&&!gkp(o)&&p.cd<=0&&!gkp(p)&&dist(p,o)<(p.team?diff.tackleRange:50)+22&&Math.random()<rate*dt){const dd=dist(p,o)||1,back=((o.x-p.x)*o.fx+(o.y-p.y)*o.fy)/dd>.35;
       if(dd<34&&Math.random()<.55){poke(p,o);continue}
       if(!back||Math.random()<(inBox(p)?.02:.06)){slide(p,o.x+o.vx*.15,o.y+o.vy*.15);continue}
@@ -225,8 +229,5 @@ function aiLoop(dt,ch,only){const b=S.ball;
     aiOff(p,dt,ch[p.team])}
 }
 
-function penCheck(){const b=S.ball;if(!b.penOutcome||b.owner)return;const gl=goalX(b.shotBy?b.shotBy.team:0);
-  if(b.penOutcome==='save'&&Math.abs(b.x-gl)<42){const k=S.P.find(q=>gkp(q)&&q.team!==(b.shotBy?b.shotBy.team:0));if(k)keeperStop(k);b.vx*=-.35;b.vy=(Math.random()-.5)*300;b.penOutcome=null;b.shotBy=null;b.kid++;say('Arrêt !',b.x,b.y-30);sfx('save',b.x)}
-  else if(Math.hypot(b.vx,b.vy)<120)b.penOutcome=null}
 function hud(){$('sA').textContent=S.score[0];$('sB').textContent=S.score[1]}
 function clock(){if(S.shootout){const s=`TAB ${S.shootout.sc[0]}-${S.shootout.sc[1]}`;if(s!==lastClk){lastClk=s;$('clk').textContent=s}return}const t=Math.floor((matchRules.length-S.t)/matchRules.length*5400),s=`${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`;if(s!==lastClk){lastClk=s;$('clk').textContent=s}}

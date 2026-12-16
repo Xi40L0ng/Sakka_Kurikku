@@ -38,14 +38,13 @@ tButton('tSlide',()=>{if(!running)return;tAct.kind='slide';tAct.held=false;tAct.
 tButton('tSw',()=>manualSwitch());
 // Ce que la joueuse vise : le joystick dit où aller ; pendant un tir, le but ; pendant une passe, la direction du pouce.
 function touchSync(){
-  if(!S||!running||benchOpen())return;
+  if(pkMatch()||!S||!running||benchOpen())return;
   const h=hum();if(!h)return;
   const b=S.ball,now=performance.now(),m=Math.min(1,Math.hypot(stick.x,stick.y)),on=m>.18,dx=on?stick.x/m:0,dy=on?stick.y/m:0;
   tSprint=m>.93;
   const act=tAct.held||now<tAct.until?tAct.kind:null,goalY=sy=>H/2+clamp(sy,-1,1)*((GB-GT)/2-10);
   if(S.state==='set'&&S.sp){
-    if(S.sp.team===0&&S.sp.type==='pen'){mouse.x=W;mouse.y=goalY(stick.y)}
-    else if(S.sp.team===0){if(act==='pass'){mouse.x=h.x+(on?dx:1)*230;mouse.y=h.y+(on?dy:0)*230}else{mouse.x=W;mouse.y=goalY(stick.y)}}
+    if(S.sp.team===0){if(act==='pass'){mouse.x=h.x+(on?dx:1)*230;mouse.y=h.y+(on?dy:0)*230}else{mouse.x=W;mouse.y=goalY(stick.y)}}
     else{mouse.x=0;mouse.y=H/2+clamp(stick.y,-1,1)*70}
     return;
   }
@@ -65,9 +64,10 @@ function drawTouchCue(){
   if(tAct.held&&tAct.kind==='pass'){const[m]=mateAt(h);if(m){cx.strokeStyle='rgba(120,220,255,.95)';cx.lineWidth=3;cx.setLineDash([6,5]);cx.beginPath();cx.arc(m.x,m.y,22,0,7);cx.stroke();cx.setLineDash([])}}
 }
 function touchLayout(){
+  document.documentElement.classList.toggle('pkLive',!!pkMatch());
   const want=TOUCH&&!$('stadium').hidden;
   if(want!==TM){TM=want;document.documentElement.classList.toggle('tm',TM);resize()}
-  document.documentElement.classList.toggle('tplay',TM&&running&&!benchOpen()&&!S?.paused&&S?.state!=='goal');
+  document.documentElement.classList.toggle('tplay',TM&&running&&!pkMatch()&&!isManaging()&&!benchOpen()&&!S?.paused&&S?.state!=='goal');
 }
 function goFull(){
   if(!TOUCH)return;const d=document.documentElement;

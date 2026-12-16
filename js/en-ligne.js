@@ -1,5 +1,5 @@
 // ---------- en ligne : salon, flux du match ----------
-const NET_V=4,CODE_ABC='ABCDEFGHJKMNPQRSTUVWXYZ';
+const NET_V=6,CODE_ABC='ABCDEFGHJKMNPQRSTUVWXYZ';
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100;
 const GLOW_KEY=g=>!g?0:g===DEFAULT_FIRE?'*':(Object.keys(SIGNATURE).find(k=>SIGNATURE[k]===g)||'*');
 const GLOW_OF=k=>!k?null:k==='*'?DEFAULT_FIRE:SIGNATURE[k]||DEFAULT_FIRE;
@@ -103,6 +103,7 @@ function paintHudTeams(){
 
 const cupOn=()=>NET.on&&NET.duel;
 function finishOnline(){
+ Centre.record();
  const [a,b]=S.shootout?.sc||S.score,win=a>b;
  cfg.netGames++;if(win)cfg.netWins++;save();
  if(!cupOn())return;
@@ -111,7 +112,7 @@ function finishOnline(){
  if(NET.role==='host')cupReport([...S.score],S.shootout?[...S.shootout.sc]:null);
  cupRecap();
 }
-function netReset(){
+function netReset(){if(draftSession?.room)endDraft();
   for(const u of NET.unsub)try{u()}catch(e){}
   for(const t of NET.timers)clearInterval(t);
   Object.assign(NET,{duel:false,match:0,gtac:'eq',gone:false,goneMsg:'',on:false,role:null,room:null,code:'',peer:null,me:null,hostPeer:null,mine:null,opp:null,inp:null,pendingSw:false,rec:false,evs:[],snaps:[],off:null,started:false,unsub:[],timers:[],endData:null,shot:null,pass:null});
@@ -126,6 +127,7 @@ function netLeave(){
 }
 // L'autre joueur est parti : plus de match possible dans ce salon (ni revanche, ni nouveau coup d'envoi).
 function netGone(msg){
+  Centre.close();
   if(!NET.room)return;
   if(cupOn()&&CUP){cupLinkLost(msg);return}
   NET.gone=true;NET.goneMsg=msg;
@@ -154,6 +156,8 @@ function openMp(){
 }
 function closeMp(){cupAttempt++;cupBusy(false);if(NET.room&&!NET.on)netLeave();$('mpov').hidden=true}
 function wireHostGame(r){
+  netListen(r,'formation',m=>{const d=m.data;if(m.peer===NET.peer&&NET.on&&running&&d?.n===NET.match)Centre.away(d.plan)});
+
   netListen(r,'substitution',m=>{
     const d=m.data;if(m.peer!==NET.peer||!NET.on||!running||!d||d.n!==NET.match)return;
     if(typeof d.a==='string'&&typeof d.b==='string')makeChange(1,d.a,d.b);
@@ -173,7 +177,7 @@ async function mpCreate(){
     catch(e){if(e&&e.code==='id_taken'&&tries<4){code='';for(let i=0;i<4;i++)code+=CODE_ABC[Math.random()*CODE_ABC.length|0];continue}return mpStatus(netErr(e),true)}
   }
   netReset();
-  Object.assign(NET,{room:r,role:'host',duel:false,mode:myNetMode(),code,mine:ln,pitch:selectedPitch(),myBench:myClubId()?[]:draftReserves(ln),len:cfg.len,myClub:myClubId(),oppClub:null,myKit:myKitId(),oppKit:'home'});
+  Object.assign(NET,{room:r,role:'host',duel:false,mode:myNetMode(),code,mine:ln,pitch:selectedPitch(),myBench:[],len:cfg.len,myClub:myClubId(),oppClub:null,myKit:myKitId(),oppKit:'home'});
   try{await r.emit('open',{v:NET_V})}catch(e){netLeave();return mpStatus(netErr(e),true)}
   r.presence({role:'host',v:NET_V}).catch(()=>{});
   netListen(r,'hello',m=>{
@@ -181,7 +185,7 @@ async function mpCreate(){
     if(m.data.v!==NET_V){r.emit('full',{to:m.peer,why:'version'}).catch(()=>{});return}
     if(NET.peer&&NET.peer!==m.peer){r.emit('full',{to:m.peer}).catch(()=>{});return}
     if(m.data.mode!==NET.mode||!!m.data.duel!==NET.duel){r.emit('full',{to:m.peer,why:'mode',mode:NET.mode,duel:NET.duel}).catch(()=>{});return}
-    const sq=validSquad(m.data.sq,m.data.club??null);if(!sq||!!m.data.club!==(NET.mode==="club"))return;NET.otherBench=NET.mode==='club'?[]:draftReserves(sq,m.data.res||[]);NET.oppClub=m.data.club??null;NET.oppKit=kitIn(m.data.kit);
+    const sq=validSquad(m.data.sq,m.data.club??null);if(!sq||!!m.data.club!==(NET.mode==="club"))return;NET.otherBench=[];NET.oppClub=m.data.club??null;NET.oppKit=kitIn(m.data.kit);
     const fresh=NET.peer!==m.peer;
     NET.peer=m.peer;NET.opp=sq;if(['off','eq','def'].includes(m.data.tac))NET.gtac=m.data.tac;
     r.emit('welcome',{to:m.peer,duel:NET.duel,mode:NET.mode,pitch:NET.pitch,res:NET.myBench,sq:NET.mine,club:NET.myClub,kit:NET.myKit,len:NET.len,n:NET.match}).catch(()=>{});
@@ -212,7 +216,7 @@ async function mpJoin(){
   if(!lobby)return mpStatus(window.claude?"Le jeu en ligne n'est pas disponible pour ce compte sur claude.ai.":"Impossible de charger le module en ligne : vérifie ta connexion internet.",true);
   let r;try{r=lobby.kind==='peer'?await lobby.join('sk-'+code.toLowerCase(),'guest'):await lobby.join('sk-'+code.toLowerCase())}catch(e){return mpStatus(netErr(e),true)}
   netReset();
-  Object.assign(NET,{room:r,role:'guest',duel:false,mode:myNetMode(),code,mine:ln,myBench:myClubId()?[]:draftReserves(ln),myClub:myClubId(),oppClub:null,myKit:myKitId(),oppKit:'home'});
+  Object.assign(NET,{room:r,role:'guest',duel:false,mode:myNetMode(),code,mine:ln,myBench:[],myClub:myClubId(),oppClub:null,myKit:myKitId(),oppKit:'home'});
   const hello={v:NET_V,duel:NET.duel,mode:NET.mode,sq:ln,res:NET.myBench,club:NET.myClub,kit:NET.myKit,tac:cfg.tac};
   netListen(r,'hello',m=>{if(m.sameTab)NET.me=m.peer});
   netListen(r,'full',m=>{const d=m.data;if(d&&d.to===NET.me&&!NET.on){netLeave();$('mpov').hidden=false;
@@ -220,7 +224,7 @@ async function mpJoin(){
   netListen(r,'welcome',m=>{
     const d=m.data;if(!d||d.to!==NET.me||NET.on||d.mode!==NET.mode||!!d.duel!==NET.duel)return;
     const sq=validSquad(d.sq,d.club??null);if(!sq||!!d.club!==(NET.mode==='club'))return;
-    NET.pitch=isGround(d.pitch)?d.pitch:'ganbare';NET.otherBench=NET.mode==='club'?[]:draftReserves(sq,d.res||[]);
+    NET.pitch=isGround(d.pitch)?d.pitch:'ganbare';NET.otherBench=[];
     NET.hostPeer=m.peer;NET.opp=sq;NET.oppClub=d.club??null;NET.oppKit=kitIn(d.kit);NET.len=[120,180,300].includes(d.len)?d.len:180;NET.match=Number.isInteger(d.n)?d.n:0;
     NET.on=true;$('mpov').hidden=true;showIntro();
   });
@@ -321,7 +325,7 @@ function cupHost(c,peer,cmd,self=false){
  const d=c.d,pid=self?c.id:c.peers.get(peer);
  if(cmd.op==='enter'&&!self){
    const deny=error=>c.r.emit('rejectCup',{id:cmd.p?.id,error}).catch(()=>{});
-   if(cmd.v!==1)return deny('Utilisez la même version du jeu.');
+   if(cmd.v!==NET_V)return deny('Utilisez la même version du jeu.');
    const p=cupValidate(cmd.p);
    if(!p)return deny('Composition ou pseudo invalide.');
    if(pid){if(pid===p.id)c.r.emit('tree',d).catch(()=>{});return}
@@ -421,13 +425,13 @@ async function cupEnter(host){
      c.d={code:actual,rev:0,len:cfg.len,pitch:selectedPitch(),players:[p],rounds:[]};
      cupBroadcast(c)
    }else{
-     const hello={op:'enter',v:1,p};
+     const hello={op:'enter',v:NET_V,p};
      cupSend(hello);
      c.joinTimer=setTimeout(()=>{if(CUP===c&&!c.joined)cupAbort(c,'Aucune réponse. Vérifie le code et la connexion de l’hôte.')},16000)
    }
    c.tick=setInterval(()=>{
      if(CUP!==c||c.closed||cupDone())return;
-     if(!c.joined)return cupSend({op:'enter',v:1,p});
+     if(!c.joined)return cupSend({op:'enter',v:NET_V,p});
      if(c.host)c.r.emit('tree',c.d).catch(()=>{});
      else if(performance.now()-c.last>55000)cupClosed(c,'L’hôte ne répond plus. La coupe est interrompue.');
      if(c.report&&cupMatches(c.d).find(g=>g.id===c.report.game)?.w==null)cupSend(c.report)
@@ -689,9 +693,9 @@ function netSnapshot(){
   return withGuest(()=>{
     const P=S.P,ix=p=>p&&P.includes(p)?(P.indexOf(p)+5)%10:-1,now=performance.now();
     const order=[...P.slice(5),...P.slice(0,5)];
-    const pl=order.map(p=>[r1(p.x),r1(p.y),r1(p.vx),r1(p.vy),r2(p.fx),r2(p.fy),r2(Math.max(0,p.sl)),r2(Math.max(0,p.stun)),p.human?1:0,r2(p.stam),r2(p.airAnim),p.airGesture==='header'?1:p.airGesture==='volley'?2:0,r2(p.boost),r2(Math.max(0,p.kc)),r2(p.hold),r2(Math.min(900,Math.max(0,p.skl.left))),p.id]);
+    const pl=order.map(p=>[r1(p.x),r1(p.y),r1(p.vx),r1(p.vy),r2(p.fx),r2(p.fy),r2(Math.max(0,p.sl)),r2(Math.max(0,p.stun)),p.human?1:0,r2(p.stam),r2(p.airAnim),p.airGesture==='header'?1:p.airGesture==='volley'?2:0,r2(p.boost),r2(Math.max(0,p.kc)),r2(p.hold),r2(Math.min(900,Math.max(0,p.skl.left))),p.id,r2(limitOf(p))]);
     const b=S.ball;
-    const o={n:NET.match,tab:S.shootout?[S.shootout.sc[1],S.shootout.sc[0]]:null,ht:Math.round(now),pl,rest:S.benches[1].map(p=>[p.id,r2(p.stam)]),
+    const o={n:NET.match,weather:S.sky,tab:S.shootout?[S.shootout.sc[1],S.shootout.sc[0]]:null,ht:Math.round(now),pl,rest:S.benches[1].map(p=>[p.id,r2(p.stam),r2(limitOf(p))]),
       b:[r1(b.x),r1(b.y),r1(b.z),r1(b.vx),r1(b.vy),r1(b.vz),ix(b.owner),b.fire?1:0,GLOW_KEY(b.glow),b.finish||0,ix(b.shotBy),b.deflected?1:0,b.kid,ix(b.last)],
       sc:[S.score[0],S.score[1]],t:r2(S.t),st:S.state,mt:r2(S.msgT),nx:S.next,fz:r2(S.freeze),sk:r2(S.shake),
       cb:S.combo,cbt:r2(S.comboT),fi:r2(S.fire),ct:S.containing?1:0,
@@ -700,8 +704,9 @@ function netSnapshot(){
       cut:S.cut?[S.cut.id,S.cut.team,S.cut.txt,Math.round(now-S.cut.t)]:0,
       hm:S.headMoment&&now-S.headMoment.t<700?[S.headMoment.id,r1(S.headMoment.x),r1(S.headMoment.y),Math.round(now-S.headMoment.t)]:0,
       fh:S.frameHit&&now-S.frameHit.t<500?[r1(S.frameHit.x),r1(S.frameHit.y),r1(S.frameHit.z),S.frameHit.bar?1:0,Math.round(now-S.frameHit.t)]:0,
-      sp:S.sp?[S.sp.type,S.sp.team,r2(S.sp.t),S.sp.auto,r1(S.sp.x),r1(S.sp.y),ix(S.sp.taker),S.sp.team===0||S.sp.dive==null?9:S.sp.dive]:0,
+      sp:S.sp?[S.sp.type,S.sp.team,r2(S.sp.t),S.sp.auto,r1(S.sp.x),r1(S.sp.y),ix(S.sp.taker)]:0,pk:pkPacket(S.sp?.pk,S.shootout),
       ev:NET.evs.filter(e=>now-e.t<900).slice(-18).map(e=>[e.i,e.k,e.a])};
+    if(draftActive()&&Object.keys(S.links[1]).length)o.aff={...S.links[1]};
     return o;
   });
 }
@@ -720,7 +725,7 @@ function netEnd(){
   const flip=k=>k[0]==='0'?'1'+k.slice(1):'0'+k.slice(1);
   // Copies obligatoires : withGuest remet les tableaux à l'endroit en sortant, sur place.
   const data=withGuest(()=>{const L=S.log,pl={};for(const k in L.pl)pl[flip(k)]=L.pl[k];
-    return{n:NET.match,tab:S.shootout?[...S.shootout.sc].reverse():null,changes:[S.changes[1],S.changes[0]],sc:[S.score[0],S.score[1]],shots:[...L.shots],onT:[...L.onT],stops:[...L.stops],slideWin:[...L.slideWin],pokeWin:[...L.pokeWin],poss:L.poss.map(r1),fouls:[...(S.foulsBy||[0,0])],
+    return{n:NET.match,weather:S.sky,pairs:S.links[1],played:Array.from(S.used.keys()).filter(k=>k.startsWith("1:")).map(k=>k.slice(2)),tab:S.shootout?[...S.shootout.sc].reverse():null,changes:[S.changes[1],S.changes[0]],sc:[S.score[0],S.score[1]],shots:[...L.shots],onT:[...L.onT],stops:[...L.stops],slideWin:[...L.slideWin],pokeWin:[...L.pokeWin],poss:L.poss.map(r1),fouls:[...(S.foulsBy||[0,0])],
       scorers:L.scorers.slice(-24).map(s=>({team:1-s.team,id:s.id,n:s.n,min:s.min,how:s.how})),pl,style:S.style,best:S.best,ud:S.ud,ot:S.ot}});
   const n=NET.match,r0=NET.room;
   r0.emit('end',data).catch(()=>{});
@@ -729,17 +734,20 @@ function netEnd(){
 }
 // ----- invitée -----
 function guestStart(n){
+  Centre.close();
   NET.shot=null;NET.pass=null;NET.seq={shot:0,pass:0,sl:0,sw:0};NET.match=n;NET.started=true;NET.snaps=[];NET.off=null;NET.lastEv=0;NET.lastSnap=performance.now();
   ac();['intro','end','netov'].forEach(i=>$(i).hidden=true);
-  clearPitchInput();charge=0;mouse.down=false;newMatch();running=true;hud();updateMatchAudio();
+  clearPitchInput();charge=0;mouse.down=false;newMatch();running=true;Centre.sendPlan();hud();updateMatchAudio();
 }
 const okNum=(v,a,b,d=0)=>Number.isFinite(v)?clamp(v,a,b):d;
 function guestSnap(d){
+  if(S)Centre.guestSky(d.weather);
   if(!Array.isArray(d.pl)||d.pl.length!==10||!Array.isArray(d.b)||!Number.isFinite(d.ht))return;
   const now=performance.now(),o=now-d.ht;
   NET.off=NET.off==null||o<NET.off?o:NET.off+(o-NET.off)*.02;
   NET.lastSnap=now;
   if(NET.snaps.length&&d.ht<=NET.snaps[NET.snaps.length-1].ht)return;
+  if(S&&!S.entered&&draftActive()&&d.aff)Centre.syncEnd({weather:d.weather,pairs:d.aff});
   NET.snaps.push(d);if(NET.snaps.length>8)NET.snaps.shift();
   if(Array.isArray(d.ev))for(const e of d.ev){if(!Array.isArray(e)||!(e[0]>NET.lastEv))continue;NET.lastEv=e[0];guestEvent(e[1],Array.isArray(e[2])?e[2]:[])}
 }
@@ -760,7 +768,7 @@ function guestStep(dt){
   if(now-NET.inT>=50&&NET.room){NET.inT=now;
     let ux=(keys.d||keys.arrowright?1:0)-(keys.q||keys.a||keys.arrowleft?1:0),uy=(keys.s||keys.arrowdown?1:0)-(keys.z||keys.w||keys.arrowup?1:0);
     NET.room.emit('inp',{n:NET.match,mx:r1(mouse.x),my:r1(mouse.y),dn:mouse.down?1:0,ux,uy,spr:keys.shift||tSprint?1:0,ct:keys.c||(rDown&&now-rDown>200)?1:0,
-      sh:NET.shot,pa:NET.pass,sl:NET.seq.sl,sw:NET.seq.sw,tac:cfg.tac}).catch(()=>{});
+      sh:NET.shot,pa:NET.pass,sl:NET.seq.sl,sw:NET.seq.sw,tac:cfg.tac,pk:pkInput()}).catch(()=>{});
   }
   $('netov').hidden=!(now-NET.lastSnap>4000&&!S.ended&&NET.started);
   if(!$('netov').hidden)$('netP').textContent="Connexion avec l'hôte perdue… on attend son retour.";
@@ -773,7 +781,7 @@ function guestStep(dt){
   const L=(i,j,arrA,arrC)=>{const x=arrA[i],y=arrC[i];return Number.isFinite(x)&&Number.isFinite(y)?x+(y-x)*k:(Number.isFinite(y)?y:0)};
   syncGuestPlayers(c);for(let i=0;i<10;i++){const p=S.P[i],A=a.pl[i],C=c.pl[i];if(!Array.isArray(A)||!Array.isArray(C))continue;
     p.x=L(0,0,A,C);p.y=L(1,0,A,C);p.vx=okNum(C[2],-2000,2000);p.vy=okNum(C[3],-2000,2000);p.fx=okNum(C[4],-1,1,1);p.fy=okNum(C[5],-1,1);
-    p.sl=okNum(C[6],0,5);p.stun=okNum(C[7],0,9);p.human=C[8]===1;p.stam=okNum(C[9],0,1,1);p.airAnim=okNum(C[10],0,1);p.airGesture=C[11]===1?'header':C[11]===2?'volley':null;
+    p.sl=okNum(C[6],0,5);p.stun=okNum(C[7],0,9);p.human=C[8]===1;p.stam=okNum(C[9],0,1,1);p.cap=okNum(C[17],.30,1,1);p.airAnim=okNum(C[10],0,1);p.airGesture=C[11]===1?'header':C[11]===2?'volley':null;
     p.boost=okNum(C[12],0,20);p.kc=okNum(C[13],-1,5);p.hold=okNum(C[14],0,30);p.skl.left=okNum(C[15],0,999);
     p.ph+=Math.hypot(p.vx,p.vy)*dt*.075}
   const B=S.ball,ba=a.b,bc=c.b,P=i=>Number.isInteger(i)&&i>=0&&i<10?S.P[i]:null;
@@ -781,7 +789,7 @@ function guestStep(dt){
   B.owner=P(bc[6]);B.fire=bc[7]===1;B.glow=GLOW_OF(bc[8]);B.finish=FINISH[bc[9]]?bc[9]:null;B.shotBy=P(bc[10]);B.deflected=bc[11]===1;B.kid=okNum(bc[12],0,1e9);B.last=P(bc[13]);
   const sc=Array.isArray(c.sc)?c.sc.map(v=>okNum(v,0,99)):[0,0];
   if(sc[0]!==S.score[0]||sc[1]!==S.score[1]){S.score=sc;hud()}
-  if(cupOn()&&Array.isArray(c.tab)&&!S.shootout){if(benchOpen())closeBench();$('hB').disabled=true;S.shootout={sc:[0,0]}}
+  if(cupOn()&&Array.isArray(c.tab)&&!S.shootout){if($('centre').open)Centre.close();if(benchOpen())closeBench();$('hB').disabled=true;S.shootout={sc:[0,0]}}
   if(S.shootout&&Array.isArray(c.tab))S.shootout.sc=[0,1].map(i=>okNum(c.tab[i],0,999));
   S.t=okNum(L(0,0,[a.t],[c.t]),0,600);S.state=['play','goal','set'].includes(c.st)?c.st:'play';
   S.msgT=okNum(L(0,0,[a.mt],[c.mt]),0,9);S.next=c.nx===1?1:0;S.freeze=okNum(L(0,0,[a.fz],[c.fz]),0,9);S.shake=okNum(c.sk,0,2);
@@ -791,20 +799,22 @@ function guestStep(dt){
   if(Array.isArray(c.cut)&&Object.prototype.hasOwnProperty.call(DB,c.cut[0])){const id=c.cut[0],t=now-okNum(c.cut[3],0,5000);if(!S.cut||S.cut.id!==id||Math.abs(S.cut.t-t)>300)S.cut={id,team:c.cut[1]===1?1:0,n:DB[id].n,txt:String(c.cut[2]).slice(0,30),t}}
   if(Array.isArray(c.hm)&&Object.prototype.hasOwnProperty.call(DB,c.hm[0])){const t=now-okNum(c.hm[3],0,5000);if(!S.headMoment||Math.abs(S.headMoment.t-t)>300)S.headMoment={id:c.hm[0],image:headImage(c.hm[0]),x:okNum(c.hm[1],0,W),y:okNum(c.hm[2],0,H),t}}
   if(Array.isArray(c.fh)){const t=now-okNum(c.fh[4],0,5000);if(!S.frameHit||Math.abs(S.frameHit.t-t)>300)S.frameHit={x:okNum(c.fh[0],0,W),y:okNum(c.fh[1],0,H),z:okNum(c.fh[2],0,99),bar:c.fh[3]===1,t}}
-  if(Array.isArray(c.sp)&&['pen','fk'].includes(c.sp[0]))S.sp={type:c.sp[0],team:c.sp[1]===1?1:0,t:okNum(c.sp[2],0,99),auto:okNum(c.sp[3],0,99),x:okNum(c.sp[4],0,W),y:okNum(c.sp[5],0,H),taker:P(c.sp[6]),dive:[-1,0,1].includes(c.sp[7])?c.sp[7]:null};
+  if(Array.isArray(c.sp)&&['pen','fk'].includes(c.sp[0]))S.sp={type:c.sp[0],team:c.sp[1]===1?1:0,t:okNum(c.sp[2],0,99),auto:okNum(c.sp[3],0,99),x:okNum(c.sp[4],0,W),y:okNum(c.sp[5],0,H),taker:P(c.sp[6])};
   else S.sp=null;
+  pkRemote(S.sp,c,a,k,dt);
   const bs=Math.hypot(B.vx,B.vy),colored=B.glow||(B.fire?DEFAULT_FIRE:null);
   if(!B.owner&&(bs>495||colored&&bs>165))S.fx.push({x:B.x+(Math.random()-.5)*11,y:B.y-B.z+(Math.random()-.5)*11,t:now,r:2+Math.random()*(colored?4.7:2.5),color:colored?.hot});
 }
 function guestEnd(d){
   if(!S||S.ended)return;
+  Centre.syncEnd(d);
   const arr=v=>Array.isArray(v)&&v.length===2?v.map(x=>okNum(+x,0,9999)):[0,0];
   const L=S.log;
   for(const k of['shots','onT','stops','slideWin','pokeWin','poss'])L[k]=arr(d[k]);
   $('pause').hidden=true;S.changes=arr(d.changes);S.foulsBy=arr(d.fouls);S.score=arr(d.sc);hud();
   const HOW=['pen.','tête','volée','','csc'];
   L.scorers=Array.isArray(d.scorers)?d.scorers.slice(-24).filter(s=>s&&typeof s.n==='string').map(s=>({team:s.team===1?1:0,n:s.n.slice(0,30),min:Math.round(okNum(+s.min,0,99)),how:HOW.includes(s.how)?s.how:''})):[];
-  L.pl={};if(d.pl&&typeof d.pl==='object')for(const p of S.used.values()){const s=d.pl[p.k];if(s&&typeof s==='object')L.pl[p.k]={g:okNum(+s.g,0,99),a:okNum(+s.a,0,99),sh:okNum(+s.sh,0,99),tk:okNum(+s.tk,0,99),sv:okNum(+s.sv,0,99)}}
+  L.pl={};if(d.pl&&typeof d.pl==='object')for(const p of S.used.values()){const s=d.pl[p.k];if(s&&typeof s==='object')L.pl[p.k]={g:okNum(+s.g,0,99),a:okNum(+s.a,0,99),sh:okNum(+s.sh,0,99),tk:okNum(+s.tk,0,99),sv:okNum(+s.sv,0,99),ps:okNum(+s.ps,0,999),ok:okNum(+s.ok,0,999)}}
   S.style=Math.round(okNum(+d.style,0,1e7));S.best=Math.round(okNum(+d.best,0,999));S.ud=Math.round(okNum(+d.ud,0,999));S.ot=Math.round(okNum(+d.ot,0,999));
   S.ended=true;running=false;sfx('final');updateMatchAudio();
   NET.started=false;

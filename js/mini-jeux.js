@@ -4,7 +4,7 @@
 const MG_LEN=30,MG_MAX=450;
 const MG_COLS=[['#ff8fb1','#c2456f'],['#7fd3ff','#2d7fb0'],['#ffd23f','#b38a0b'],['#9be37a','#4d8f2e'],['#c59bff','#6b3fb8'],['#ffb26b','#b9621c']];
 let MG=null;
-const mgSt=i=>runEff(MG.who,i);
+const mgSt=i=>MG.practice?DB[MG.who].st[i]:runEff(MG.who,i);
 const mgRand=(a,b)=>a+Math.random()*(b-a);
 function mgFace(id){const d=DB[id];return{id,sk:d.sk,hs:d.hs,hc:d.hc,ey:d.ey,ac:d.ac,acc:d.acc,str:d.str}}
 function mgChar(o){return Object.assign({team:0,role:'f',x:0,y:0,vx:0,vy:0,fx:1,fy:0,ph:0,sl:0,stun:0,cd:0},o)}
@@ -23,7 +23,7 @@ function mgDrawP(g,p,col,dk,ring,gk){
   try{g.save();g.translate(p.x,p.y);
     const top=p.small?34:43;
     if(p.y<top){const factor=.55+.45*p.y/top;g.translate(0,top*factor-p.y);g.scale(factor,factor)}
-    const body=p.small?1.35:p===MG.P?1.8:1.65;g.scale(body,body);if(p.down)g.globalAlpha=.85;drawChar(p,gk,true);g.restore()}finally{cx=old;TEAM[p.team]=s0}
+    const body=p.small?1.35:p===(p.practice||MG)?.P?1.8:1.65;g.scale(body,body);if(p.down)g.globalAlpha=.85;drawChar(p,gk,true);g.restore()}finally{cx=old;TEAM[p.team]=s0}
   if(p.down||p.stun>.3){g.fillStyle='#ffd23f';const now=performance.now();for(let i=0;i<3;i++){const a=now/150+i*2.1;g.beginPath();g.arc(p.x+Math.cos(a)*10,p.y-49+Math.sin(a)*3,2.2,0,7);g.fill()}}
 }
 // Déplacement de la joueuse : clavier, sinon vers le curseur (souris) ou le doigt (tactile).
@@ -162,7 +162,7 @@ function jobHud(g,G){
   const time=Math.ceil(G.left),urgent=time<=5;
   let x=10;
   if(G.P.x<355&&G.P.y<93)g.translate(W-375,0);
-  for(const [label,color] of [[time+' s',urgent?'#ff9b88':'#d7f0ff'],[mgMoney()+' ¥','#ffe09b'],[G.J.hud(G),'#fff2dc']]){
+  for(const [label,color] of [[time+' s',urgent?'#ff9b88':'#d7f0ff'],[mgMoney()+(G.practice?' pts':' ¥'),'#ffe09b'],[G.J.hud(G),'#fff2dc']]){
     const width=Math.ceil(g.measureText(label).width)+22;
     g.fillStyle='#192531eb';g.beginPath();g.roundRect(x,9,width,28,8);g.fill();
     g.fillStyle=color;g.fillText(label,x+11,23);x+=width+4;
@@ -448,14 +448,15 @@ function jobWorker(job,roster){const f=roster.filter(id=>!DB[id].gk),g=roster.fi
   return[...f].sort(by(sc))[0]}
 
 // ----- moteur commun -----
-function startJob(job,who,done){
+function startJob(job,who,done,practice=false){
   const J=JOBS[job],d=DB[who],L=d.gk?GL:SL;
-  MG={J,job,who,done,t:-3,left:MG_LEN,fx:[],cash:0,ptr:null,goal:null,hold:false,charging:false,charge:0,downAt:0,last:performance.now(),ended:false};
+  MG={J,job,who,done,practice,t:-3,left:MG_LEN,fx:[],cash:0,ptr:null,goal:null,hold:false,charging:false,charge:0,downAt:0,last:performance.now(),ended:false};
   J.init(MG);MG.bg=jobBackdrop(job,J.bg);
   $('mgTitle').textContent='💼 '+J.name;
-  $('mgWho').innerHTML='<canvas id="mgPortrait" class="mini-face" aria-hidden="true" width="160" height="160"></canvas>'+`<span><b>${esc(d.n)}</b><span class="mgStats">${J.stats.map(i=>`${L[i]} ${fmt1(runEff(who,i))}`).join(' · ')}</span></span>`;
+  $('mgWho').innerHTML='<canvas id="mgPortrait" class="mini-face" aria-hidden="true" width="160" height="160"></canvas>'+`<span><b>${esc(d.n)}</b><span class="mgStats">${J.stats.map(i=>`${L[i]} ${fmt1(mgSt(i))}`).join(' · ')}</span></span>`;
+  $('jobLeave').hidden=!practice;$('mgOk').textContent=practice?'Retour aux petits boulots':'Retour au tournoi';
   $('mgRules').textContent=J.controls;
-  $('mgEnd').hidden=true;$('miniov').hidden=false;mgResize();requestAnimationFrame(mgLoop);
+  $('mgEnd').hidden=true;$('miniov').hidden=false;mgResize();MG.frame=requestAnimationFrame(mgLoop);
 }
 // Compatibilité : l'ancien point d'entrée de la videuse.
 function startBouncer(who,done){startJob('videuse',who,done)}
@@ -489,10 +490,10 @@ function mgDraw(){
   jobHud(g,MG);
   if(MG.t<0){g.textAlign='center';g.font='900 64px "M PLUS Rounded 1c",sans-serif';g.lineWidth=8;const n=String(Math.ceil(-MG.t));g.strokeText(n,W/2,H/2);g.fillStyle='#ffd23f';g.fillText(n,W/2,H/2)}
 }
-function mgLoop(){if(!MG||$('miniov').hidden)return;const now=performance.now(),dt=Math.min(.033,(now-MG.last)/1000);MG.last=now;if(!MG.ended)mgStep(dt);mgDraw();if(!MG.ended)requestAnimationFrame(mgLoop)}
+function mgLoop(){if(!MG||$('miniov').hidden)return;const now=performance.now(),dt=Math.min(.033,(now-MG.last)/1000);MG.last=now;if(!MG.ended)mgStep(dt);mgDraw();if(!MG.ended)MG.frame=requestAnimationFrame(mgLoop)}
 function mgFinish(){if(MG.ended)return;MG.ended=true;MG.charging=false;sfx('whistle');
-  $('mgRes').innerHTML=miniFace(MG.who)+`<span>${esc(DB[MG.who].n)}</span><b>Fin du service · +${mgMoney()} ¥</b>${MG.J.sum(MG)}`;$('mgEnd').hidden=false;$('mgOk').focus({preventScroll:true});mgDraw()}
-function mgClose(){if(!MG)return;const m=MG,money=m.ended?mgMoney():null;$('miniov').hidden=true;MG=null;m.done(m.ended?{money,n:m.n,log:m.J.log(m,nm(m.who),money)}:null)}
+  $('mgRes').innerHTML=miniFace(MG.who)+`<span>${esc(DB[MG.who].n)}</span><b>Fin du service · ${mgMoney()} ${MG.practice?'pts':'¥'}</b>${MG.J.sum(MG)}`;$('mgEnd').hidden=false;$('mgOk').focus({preventScroll:true});mgDraw()}
+function mgClose(){if(!MG)return;cancelAnimationFrame(MG.frame);const m=MG,money=m.ended?mgMoney():null;$('miniov').hidden=true;MG=null;m.done(m.ended?{money,n:m.n,log:m.J.log(m,nm(m.who),money)}:null)}
 (function(){
   const c=$('mc');
   c.addEventListener('pointermove',e=>{if(!MG)return;const p=mgPt(e),mouse=e.pointerType==='mouse';MG.ptr={...p,mouse};
@@ -510,6 +511,8 @@ function mgClose(){if(!MG)return;const m=MG,money=m.ended?mgMoney():null;$('mini
     if(MG.J.charge){MG.charging=true;MG.charge=0;MG.spaceCharge=true;return}
     const P=MG.P,p=MG.ptr&&MG.ptr.mouse?MG.ptr:{x:P.x+P.fx*60,y:P.y+P.fy*60};if(MG.J.press)MG.J.press(MG,p)});
   addEventListener('keyup',e=>{if(!MG||e.key!==' '||!MG.spaceCharge)return;MG.spaceCharge=false;const c=MG.charge;MG.charging=false;MG.charge=0;if(mgLive())MG.J.release(MG,c)});
+  $('jobLeave').addEventListener('click',()=>{if(MG?.practice)mgClose()});
+  addEventListener('keydown',e=>{if(MG?.practice&&e.key==='Escape'){e.stopImmediatePropagation();mgClose()}},true);
   $('mgOk').addEventListener('click',mgClose);
 })();
 // Sakkā Kurikku • Saison universitaire. Un identifiant de club par campus.
@@ -550,7 +553,7 @@ function groundChooser(mode){
  return `<section class="grounds" data-for="${mode}" aria-label="Choix du stade">
  <div class="groundTitle"><h3>Stade</h3><span>${esc(c.ground)} <i>·</i> ${esc(c.light)}</span>
  <button type="button" class="autoGround" data-ground="auto" aria-pressed="${auto}" title="Revenir au stade par défaut">Auto · ${desc}</button></div>
- <div class="groundRow">${grounds.map(k=>{const a=CAMPUS[k];return `<button type="button" data-ground="${k}" aria-pressed="${k===id}" style="--trim:${a.trim};--night:${a.dark}" title="${a.uni} · ${a.light}">
+ <button type="button" data-centre="sky" class="skForecast">${Centre.forecast(id)} ›</button><div class="groundRow">${grounds.map(k=>{const a=CAMPUS[k];return `<button type="button" data-ground="${k}" aria-pressed="${k===id}" style="--trim:${a.trim};--night:${a.dark}" title="${a.uni} · ${a.light}">
  <img src="${thumbnail(k)}" alt=""><span><b>${a.ground}</b><small>${a.place}</small></span><i aria-hidden="true">${k===id?'✓':''}</i></button>`}).join('')}</div></section>`;
 }
 $('squad').addEventListener('click',e=>{
@@ -560,32 +563,7 @@ $('squad').addEventListener('click',e=>{
  $('squad').querySelector('[data-for="'+mode+'"] [data-ground="'+key+'"]')?.focus({preventScroll:true});
  sfx('menu');
 });
-// Un banc de draft de deux joueuses de champ et une gardienne. Le plafond ne porte que sur le cinq.
 const priceOf=ids=>ids.reduce((n,id)=>n+cost(id),0);
-function draftReserves(ids,wish=cfg.reserves){
- const taken=new Set(ids),out=[],pool=Object.keys(DB);
- for(const [i,keeper] of [false,false,true].entries()){
-   const available=pool.filter(x=>DB[x].gk===keeper&&!taken.has(x));
-   const target=keeper?cost(ids.find(x=>DB[x].gk)):i===0?1:2;
-   available.sort((a,b)=>Math.abs(cost(a)-target)-Math.abs(cost(b)-target)||statSum(b)-statSum(a));
-   const id=available.includes(wish?.[i])?wish[i]:available[0];
-   taken.add(id);out.push(id);
- }
- return out;
-}
-function draftPanel(){
- const ids=cfg.sqs.draft;if(squadProblem(ids,null))return '';
- const picks=draftReserves(ids);
- return `<section class="draftBench"><div><strong>Ton banc</strong><small>14 points maximum sur le terrain</small></div>${picks.map((id,i)=>{
- const keeper=DB[id].gk;
- return `<label>${miniFace(id)}<span>${keeper?'Gardienne':'Joueuse de champ'}<select data-res="${i}" aria-label="Remplaçante ${i+1}">${Object.keys(DB).filter(x=>DB[x].gk===keeper&&!ids.includes(x)&&(!picks.includes(x)||x===id)).sort((a,b)=>cost(a)-cost(b)).map(x=>`<option value="${x}" ${id===x?'selected':''}>${esc(DB[x].n)} · ${cost(x)} pt${cost(x)>1?'s':''}</option>`).join('')}</select></span></label>`}).join('')}</section>`;
-}
-$('reserves').addEventListener('change',e=>{
- const el=e.target;if(!el.matches('[data-res]'))return;
- const ids=cfg.sqs.draft,list=draftReserves(ids);list[+el.dataset.res]=el.value;
- cfg.reserves=draftReserves(ids,list);save();$('reserves').innerHTML=draftPanel();
- $('reserves').querySelector('[data-res="'+el.dataset.res+'"]')?.focus({preventScroll:true});
-});
 // Changements volants à cinq. Les minutes, compétences et statistiques suivent la joueuse.
 // Le ballon, le poste, la position et le contrôle restent sur l'emplacement du terrain.
 let pickedOut=null,pickedIn=null,benchMessage='',benchPending=null;
@@ -593,22 +571,46 @@ const fieldTeam=t=>S.P.slice(5*t,5*t+5);
 const benchOpen=()=>!$('pause').hidden;
 const isCup=()=>!NET.on&&LAST_MODE==='run'&&!!cfg.run;
 const isDraftMatch=()=>NET.on?NET.mode==='draft':LAST_MODE==='draft';
+// Une session de draft vit en mémoire et ne fait jamais partie d'une sauvegarde.
+let draftSession=null;
+function endDraft(){draftSession=null}
+function beginDraft(ids){
+ const key=ids.slice().sort().join('/'),room=NET.on?NET.room:null;
+ if(!draftSession||draftSession.key!==key||draftSession.room!==room)
+  draftSession={ids:ids.slice(),key,room,ties:Object.create(null),away:Object.create(null)};
+}
+function draftActive(){return !!draftSession&&isDraftMatch()&&draftSession.room===(NET.on?NET.room:null)&&cfg.mode==='draft'}
+function draftPoints(key,side=0){
+ const earned=running&&!S?.entered?S?.links?.[side]?.[key]||0:0;
+ const prior=side?draftSession.away:draftSession.ties;
+ return Math.min(24,(prior[key]||0)+earned)
+}
+function draftSummary(){
+ const best=Object.entries(draftSession.ties).sort((a,b)=>b[1]-a[1])[0];
+ return `<div class="v8Draft"><span>${best?'Duo en tête · '+best[0].split('-').map(nm).join(' × ')+' · '+best[1]+' pts':'Draft en cours · cinq titulaires'}</span><button type="button" class="ghost" data-centre="links">Affinités</button></div>`
+}
+
+
 function reservesFor(t,xi){
+ if(isDraftMatch())return [];
  if(isCup()&&!t)return cfg.run.roster.filter(id=>!xi.includes(id));
  if(NET.on){
   const c=t?NET.oppClub:NET.myClub;
   if(NET.mode==='club'&&CLUB[c])return CLUB[c].group.filter(id=>!xi.includes(id));
-  return draftReserves(xi,t?NET.otherBench:NET.myBench);
+  return [];
  }
  if(t)return [];
- return LAST_MODE==='club'?CLUB[cfg.club].group.filter(id=>!xi.includes(id)):draftReserves(xi);
+ return LAST_MODE==='club'?CLUB[cfg.club].group.filter(id=>!xi.includes(id)):[];
 }
 function cupCondition(p){
  const r=cfg.run;
  p.st=DB[p.id].st.map((v,i)=>clamp(runEff(p.id,i)+(DB[p.id].gk?0:(i===0||i===1?r.morale*.1:i===2||i===4?r.coh*.06:0)),0,STAT_MAX));
- p.stam=clamp(1-(r.fatigue[p.id]||0),.4,1);
+ p.cap=p.stam=clamp(1-(r.fatigue[p.id]||0),.4,1);
 }
 function initRotation(){
+ $('hB').textContent=isDraftMatch()?'Équipe':'⇄ Banc';$('hB').title=isDraftMatch()?'Énergie et tactique (B)':'Remplacements et tactique (B)';
+ $('pause').classList.toggle('noBench',isDraftMatch());$('changeTitle').textContent=isDraftMatch()?'Énergie du cinq':'Remplacements';
+
  $('subNotice').hidden=true;
  S.used=new Map(S.P.map(p=>[p.k,p]));S.minutes={};S.changes=[0,0];S.elapsed=0;S.benches=[0,1].map(t=>reservesFor(t,fieldTeam(t).map(p=>p.id)).map(id=>{
    const p=mk(t,DB[id].gk?0:2,id);if(!t&&isCup())cupCondition(p);return p;
@@ -621,25 +623,27 @@ function tickRotation(dt){
  S.elapsed+=dt;
  if(isCup())for(let i=0;i<5;i++){const id=S.P[i].id;S.minutes[id]=(S.minutes[id]||0)+dt}
  for(const side of S.benches)for(const p of side)if(p.resting){
-  p.stam=Math.min(1,p.stam+dt*.19);p.skl.cd=Math.max(0,p.skl.cd-dt);
+  p.stam=Math.min(limitOf(p),p.stam+dt*(.11+.012*en(p)));p.skl.cd=Math.max(0,p.skl.cd-dt);
   if(p.skl.left<900)p.skl.left=Math.max(0,p.skl.left-dt);
  }
 }
 function swapReason(t,a,b){
+ if(isDraftMatch())return 'La draft se joue sans banc.';
  if(!S||!running||S.ended||S.shootout)return 'Changements fermés pendant les tirs au but.';
+ if(S.sp?.pk)return 'Attends la fin du penalty pour faire un changement.';
  const out=fieldTeam(t).find(p=>p.id===a),sub=S.benches[t].find(p=>p.id===b);
  if(!out||!sub)return 'Choisis une titulaire et une remplaçante.';
  if(DB[a].gk!==DB[b].gk)return 'Seule une gardienne peut remplacer une gardienne.';
- if(isDraftMatch()&&priceOf(fieldTeam(t).map(p=>p.id))-cost(a)+cost(b)>BUDGET)return 'Ce changement dépasserait les 14 points sur le terrain.';
+ 
  return '';
 }
 function makeChange(t,a,b){
  if(swapReason(t,a,b))return false;
  const idx=S.P.findIndex(p=>p.team===t&&p.id===a),seat=S.benches[t].findIndex(p=>p.id===b);
  const out=S.P[idx],sub=S.benches[t][seat],p=mk(t,idx%5,b);
- p.st=sub.st;p.stam=sub.stam;p.skl={...sub.skl,spr:0};p.dodge=sub.dodge;
+ p.st=sub.st;p.stam=sub.stam;p.cap=limitOf(sub);p.skl={...sub.skl,spr:0};p.dodge=sub.dodge;
  for(const k of ['x','y','vx','vy','fx','fy','ph','human','kc','cd','stun','sl','hold','th','hit','missK','missT','dx','dy','rx','ry','airAnim','airGesture'])p[k]=out[k];
- S.P[idx]=p;out.resting=true;out.human=false;S.benches[t][seat]=out;
+ S.P[idx]=p;out.resting=true;Centre.sub(t,idx%5,p,out);out.human=false;S.benches[t][seat]=out;
  S.used.set(p.k,p);S.changes[t]++;
  const ball=S.ball;
  if(ball.owner===out){ball.owner=p;if(ball.last===out)ball.last=p}
@@ -665,10 +669,10 @@ function openBench(){
  if(!S||!running||S.ended||!$('mercy').hidden||!$('netov').hidden)return;
  if(benchOpen()){closeBench();return}
  clearPitchInput();S.paused=!NET.on;
- pickedOut=pickedIn=null;benchMessage='';$('pause').hidden=false;renderBench();updateMatchAudio();
+ pickedOut=pickedIn=null;benchMessage='';$('pause').hidden=false;renderBench();if(isManaging())$('pause').querySelector('.board').scrollTop=0;updateMatchAudio();
  $('resume').focus({preventScroll:true});
 }
-function closeBench(){
+function closeBench(){if(isManaging()){coachPeriod();S.manager.phase='live'}
  $('pause').hidden=true;clearPitchInput();if(S)S.paused=false;
  $('resume').blur();notifySub();updateMatchAudio();
 }
@@ -677,20 +681,22 @@ function swapCard(p,i,active){
  const ok=active?S.benches[0].some(q=>DB[q.id].gk===d.gk):true;
  const label=active?ROLES[i]:d.gk?'Gardienne':'Champ';
  const blocked=!!(active?pickedIn:pickedOut)&&!!swapReason(0,active?id:pickedOut,active?pickedIn:id);
- return `<button type="button" class="swapCard ${blocked?'blocked':''}" data-${active?'out':'in'}="${id}" aria-pressed="${sel}" ${ok&&!S.shootout&&!benchPending?'':'disabled'} style="--pct:${pct}%;--meter:${pct<30?'#ff846f':pct<60?'#ffcc66':'#5ee4c0'}">
- ${miniFace(id)}<span><small>${label} · ${TIER[d.t].n}${isDraftMatch()?' · '+cost(id)+' pt':''}</small><b>${esc(d.n)}</b><i></i></span><strong>${pct}%</strong></button>`;
+ return `<button type="button" class="swapCard ${blocked?'blocked':''}" data-${active?'out':'in'}="${id}" aria-pressed="${sel}" ${ok&&!S.shootout&&!benchPending?'':'disabled'} style="--limit:${Math.round(100*limitOf(p))}%;--pct:${pct}%;--meter:${pct<30?'#ff846f':pct<60?'#ffcc66':'#5ee4c0'}">
+ ${miniFace(id)}<span><small>${label} · ${TIER[d.t].n}${isDraftMatch()?' · '+cost(id)+' pt':''}</small><b>${esc(d.n)}</b><i></i></span><strong title="Énergie actuelle / plafond">${energyText(p)}</strong></button>`;
 }
 function renderBench(){
  const field=fieldTeam(0),bench=S.benches[0],a=field.find(p=>p.id===pickedOut),b=bench.find(p=>p.id===pickedIn);
  const issue=swapReason(0,pickedOut,pickedIn);
  $('pauseOverline').textContent=(NET.on?'En ligne · Le chrono tourne':'Match en pause')+'  /  '+TEAM[0].name+'  '+S.score.join(' – ')+'  '+TEAM[1].name;
- $('budgetLive').textContent=isDraftMatch()?priceOf(field.map(p=>p.id))+' / 14 pts':'Énergie en %';
+ $('budgetLive').textContent=isDraftMatch()?priceOf(field.map(p=>p.id))+' / 14 pts':'Énergie / plafond en %';
  $('onPitch').innerHTML=field.map((p,i)=>swapCard(p,i,true)).join('');
- $('offPitch').innerHTML=bench.map((p,i)=>swapCard(p,i,false)).join('')||'<p>Aucune remplaçante disponible.</p>';
+ $('offPitch').innerHTML=isDraftMatch()?'':bench.map((p,i)=>swapCard(p,i,false)).join('')||'<p>Aucune remplaçante disponible.</p>';
  $('swapConfirm').disabled=!!issue||!!benchPending;
  $('swapNotice').textContent=S.shootout?issue:benchPending?'Changement envoyé…':benchMessage||(a&&b?(issue||a.n+' → '+b.n):a?'Qui remplace '+a.n+' ?':b?'Qui cède sa place à '+b.n+' ?':'Choisis une titulaire et sa remplaçante. Les sorties sont réversibles.');
+ if(isDraftMatch())$('swapNotice').textContent='Cinq titulaires sans remplacement. Le repère indique la récupération maximale.';
  const sample=a||b;
  $('swapCompare').innerHTML=sample?`<div class="compare">${(DB[sample.id].gk?GK_SHORT:STAT_SHORT).map((tag,i)=>`<span>${tag}<b>${a?fmt1(a.st[i]):''}${a&&b&&DB[a.id].gk===DB[b.id].gk?` <em class="${b.st[i]>a.st[i]?'up':b.st[i]<a.st[i]?'down':''}">→ ${fmt1(b.st[i])}</em>`:!a?fmt1(b.st[i]):''}</b></span>`).join('')}</div>`:'<div class="pitchTip">Les joueuses sorties récupèrent sur le banc. Une gardienne remplace uniquement une gardienne.</div>';
+ if(isManaging())renderDugout();
 }
 $('pause').addEventListener('click',e=>{
  const card=e.target.closest('[data-out],[data-in]');if(!card||card.disabled)return;
@@ -729,11 +735,11 @@ function syncGuestPlayers(packet){
   if(fieldTeam(t).every((p,i)=>p.id===ids[i]))continue;
   const before=fieldTeam(t);
   S.benches[t]=all.filter(p=>!ids.includes(p.id));
-  ids.forEach((id,i)=>{const p=mk(t,i,id);S.P[5*t+i]=p;S.used.set(p.k,p)});
+  ids.forEach((id,i)=>{const p=mk(t,i,id);S.P[5*t+i]=p;Centre.sub(t,i,p,before[i]);S.used.set(p.k,p)});
   S.changes[t]+=before.filter(p=>!ids.includes(p.id)).length;changed=true;
  }
  if(Array.isArray(packet.rest))for(const row of packet.rest){
-  const p=S.benches[0].find(x=>x.id===row?.[0]);if(p)p.stam=okNum(row[1],0,1,1);
+  const p=S.benches[0].find(x=>x.id===row?.[0]);if(p){p.stam=okNum(row[1],0,1,1);p.cap=okNum(row[2],.30,1,1)}
  }
  if(benchPending&&fieldTeam(0).some(p=>p.id===benchPending.b))changeDone(benchPending.a,benchPending.b,true);
  else if(changed&&benchOpen())renderBench();
@@ -749,7 +755,7 @@ function refreshBenchClock(now){
   const p=group.find(x=>x.id===(el.dataset.in||el.dataset.out));if(!p)continue;
   const n=Math.round(100*p.stam);
   el.style.setProperty('--pct',n+'%');el.style.setProperty('--meter',n<30?'#ff846f':n<60?'#ffcc66':'#5ee4c0');
-  el.querySelector('strong').textContent=n+'%';
+  el.style.setProperty('--limit',100*limitOf(p)+'%');el.querySelector('strong').textContent=energyText(p);
  }
 }
 let noticeTimer;
@@ -763,5 +769,3 @@ function detailsFor(id){
  const p=DB[id];
  return `<span class="values">${(p.gk?GK_SHORT:STAT_SHORT).map((tag,i)=>`<span>${tag}<strong>${p.st[i]}</strong></span>`).join('')}</span>`;
 }
-setupHome();renderGrid();renderSquad();recTxt();requestAnimationFrame(loop);
-if(inviteCode){arrivedOnce=true;openFieldMode('duel')}

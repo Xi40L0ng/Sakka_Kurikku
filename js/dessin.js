@@ -816,7 +816,7 @@ function tickPose(p,dt){
 function fieldPose(p,job){
   const inMatch=!job&&!!S,goal=inMatch&&!projecting&&S.state==='goal';
   const won=goal&&p.team!==S.next,down=!!(p.down||p.stun>0),slide=p.sl>0&&!goal;
-  const time=job?MG.t:goal?3-S.msgT:inMatch?matchRules.length-S.t:0;
+  const time=job?(p.practice||MG).t:goal?3-S.msgT:inMatch?matchRules.length-S.t:0;
   let a=footActions.get(p);
   if(inMatch&&NET.role==='guest'&&p.kc>0&&S.ball.last===p&&!S.ball.owner){
     const b=S.ball,n=Math.hypot(b.vx,b.vy)||1;
@@ -831,9 +831,9 @@ function fieldPose(p,job){
   let view=fy<(old?.view==='back'?-.55:-.66)?'back':dx>(old?.view==='side'?.48:.6)?'side':'front';
   if(goal||down&&!slide)view='front';
   if(!old||old.sign!==sign||old.view!==view)chibiFacing.set(p,{sign,view});
-  const wind=RM||a||goal||slide||down?0:job?(MG.P===p&&MG.charging?MG.charge:0):
+  const wind=RM||a||goal||slide||down?0:job?((p.practice||MG).P===p&&(p.practice||MG).charging?(p.practice||MG).charge:0):
     p.human&&p.team===0&&S.ball.owner===p?charge:0;
-  const intent=inMatch?(S.ball.owner===p||S.sp?.taker===p||Math.hypot(S.ball.x-p.x,S.ball.y-p.y)<62):job&&MG.P===p&&MG.charging;
+  const intent=inMatch?(S.ball.owner===p||S.sp?.taker===p||Math.hypot(S.ball.x-p.x,S.ball.y-p.y)<62):job&&(p.practice||MG).P===p&&(p.practice||MG).charging;
   const stride=goal||RM||down||slide?0:Math.min(1,Math.hypot(p.vx,p.vy)/156);
   const phase=p.ph||0,seed=(p.look?p.look.i+1:DB[p.id]?.num||0)*1.79+p.team*1.11;
   const blink=!RM&&(time+seed+8)%4.4<.094;
@@ -1119,7 +1119,7 @@ function marker(h,now){const x=h.x,y=h.y;
   cx.fillStyle='#fff';for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2,d=20;cx.save();cx.translate(x+Math.cos(a)*d*1.35,y+Math.sin(a)*d);cx.rotate(a+Math.PI);cx.beginPath();cx.moveTo(6,0);cx.lineTo(-3,-4.5);cx.lineTo(-3,4.5);cx.closePath();cx.fill();cx.restore()}
   if(S.containing){cx.strokeStyle='#7fd3ff';cx.lineWidth=2.5;cx.setLineDash([3,3]);cx.beginPath();cx.arc(x,y,24,0,7);cx.stroke();cx.setLineDash([])}
   if(!S.airLab){cx.font='700 11px Inter,sans-serif';cx.textAlign='center';cx.textBaseline='alphabetic';cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.55)';cx.strokeText(h.n,x,labelY);cx.fillStyle='#fff';cx.fillText(h.n,x,labelY)}
-  cx.fillStyle='rgba(0,0,0,.4)';cx.fillRect(x-12,y+23,24,3);cx.fillStyle=h.stam>.25?'#7fd3ff':'#ff5a3c';cx.fillRect(x-12,y+23,24*h.stam,3)}
+  cx.fillStyle='rgba(0,0,0,.4)';cx.fillRect(x-12,y+23,24,3);cx.fillStyle=h.stam>.25?'#7fd3ff':'#ff5a3c';cx.fillRect(x-12,y+23,24*h.stam,3);if(limitOf(h)<.96){cx.fillStyle='#ffe29f';cx.fillRect(x-12+24*limitOf(h),y+22,1,5)}}
 function comboHud(){
   if(S.state!=='play'||S.freeze>0)return;
   const text=[S.combo?'×'+S.combo:'',S.fire>0?'EN FEU':''].filter(Boolean).join('   ');
@@ -1230,6 +1230,7 @@ function drawBleachers(now){
  }
 }
 function draw(now){
+  if(pkMatch()){drawChatter(now);pkDraw(cx,S.sp.pk,TEAM,S.shootout,S.shootout?.sc||S.score);return}
   const s=scale*dpr;cx.setTransform(1,0,0,1,0,0);
   let sx=0,sy=0;if(S.shake>0&&!RM){sx=(Math.random()-.5)*10*S.shake;sy=(Math.random()-.5)*10*S.shake}
   if(!bg||bg.width!==cv.width||bg.height!==cv.height)buildBg();
@@ -1240,21 +1241,22 @@ function draw(now){
   rememberPlay(now);
   if(replayFrame(now,s))return;
   drawBleachers(now);
-  if(!S.shootout&&running&&S.state==='play'&&S.freeze<=0)drawAirCue(h,b);
+  Centre.atmosphere(cx,now);
+  if(!isManaging()&&!S.shootout&&running&&S.state==='play'&&S.freeze<=0)drawAirCue(h,b);
   if(S.state==='goal'&&(RM||Math.floor(now/180)%2===0)){cx.fillStyle='rgba(230,30,30,.82)';cx.fillRect(S.next===1?W:-28,GT,28,GH)}
   if(running&&charge>0&&(b.owner===h||dist(h,b)<60)&&S.state==='play'){const a=Math.atan2(mouse.y-b.y,mouse.x-b.x),L=40+charge*190;
     cx.setLineDash([7,7]);cx.strokeStyle='rgba(255,255,255,.8)';cx.lineWidth=2.5;seg2(b.x,b.y,b.x+Math.cos(a)*L,b.y+Math.sin(a)*L);cx.setLineDash([])}
-  if(typeof drawTouchCue==='function')drawTouchCue();
+  if(!isManaging()&&typeof drawTouchCue==='function')drawTouchCue();
   if(charge>0){cx.strokeStyle=charge>.85?'#ff5a3c':'#ffd23f';cx.lineWidth=3.5;cx.beginPath();cx.arc(h.x,h.y,25,-Math.PI/2,-Math.PI/2+Math.PI*2*charge);cx.stroke()}
   for(const p of S.P)if(p.boost>0){cx.fillStyle=`rgba(255,226,70,${.18+.12*Math.sin(now/90)})`;cx.beginPath();cx.ellipse(p.x,p.y+3,17,12,0,0,7);cx.fill()}
   cx.save();
   S.fx=S.fx.filter(f=>now-f.t<450);for(const f of S.fx){const k=1-(now-f.t)/450;cx.globalAlpha=k;cx.fillStyle=f.color||'#ffe246';star(f.x,f.y,f.r*(.6+k))}
   cx.restore();
   drawBallShadow(b);
-  if(!NET.on&&running&&S.state==='play')drawRuns(h);
+  if(!isManaging()&&!NET.on&&running&&S.state==='play')drawRuns(h);
   drawRings();
   for(const o of [...S.P].sort((a,c)=>a.y-c.y)){
-    if(o===S.aiSprint.runner&&!RM&&S.state==='play'&&!busy(o)){
+    if((o===S.aiSprint.runner||o===S.aiSprint0.runner)&&!RM&&S.state==='play'&&!busy(o)){
       cx.strokeStyle='rgba(186,239,255,.82)';cx.lineWidth=2;cx.lineCap='round';
       for(const side of [-1,1]){
         const x=o.x-o.fx*17+side*o.fy*6,y=o.y-o.fy*17-side*o.fx*6;
@@ -1266,7 +1268,7 @@ function draw(now){
     const lift=o.airGesture==='header'?air*18:air*6;
     cx.save();cx.translate(o.x,o.y-lift);cx.scale(1.65,1.65);drawChar(o);cx.restore();
     if(o.stun>0&&!(o.sl>0)){cx.fillStyle='#ffd23f';for(let i=0;i<3;i++){const a=now/150+i*2.1;star(o.x+Math.cos(a)*10,o.y-37+Math.sin(a)*3,3)}}}
-  if(!S.shootout&&running&&S.state!=='goal')marker(h,now);
+  if(!isManaging()&&!S.shootout&&running&&S.state!=='goal')marker(h,now);
   if(rDown&&now-rDown>300&&running){cx.strokeStyle='#7fd3ff';cx.lineWidth=3.5;cx.beginPath();cx.arc(h.x,h.y,25,0,7);cx.stroke()}
   S.tx=S.tx.filter(t=>now-t.b<1100);
   if(S.state==='play'){comboHud();drawSkills(now);drawCut(now);drawFrameHit(now);drawHeader(now)}
@@ -1286,12 +1288,12 @@ function draw(now){
 }
 function stepMatch(realDt){
   if(realDt<=0)return;
-  const b=S.ball,h=hum(),point=S.state==='play'&&S.freeze<=0&&assistedReception(h,b);
+  const b=S.ball,h=hum(),point=!isManaging()&&S.state==='play'&&S.freeze<=0&&assistedReception(h,b);
   if(point&&b.kid!==S.slowKid&&b.vz<0&&canHead(b)&&point.time<.21&&dist(h,point)<74){
     S.slowKid=b.kid;
     S.slowLeft=Math.max(S.slowLeft,.52);
   }
-  const scale=S.state==='play'&&S.slowLeft>0&&!NET.on?.46:1;
+  const scale=(S.state==='play'&&S.slowLeft>0&&!NET.on?.46:1)*(isManaging()&&S.state!=='goal'?S.manager.speed:1);
   S.slowLeft=Math.max(0,S.slowLeft-realDt);
   const steps=Math.ceil(realDt*scale*120);
   for(let i=0;i<steps&&running&&!S.paused;i++)update(realDt*scale/steps,realDt/steps);

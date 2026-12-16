@@ -79,8 +79,8 @@ const STYLES={
 function teamPlan(t){return TEAM[MIR?1-t:t]?.clubId||'draft'}
 function clubTilt(t){return (t===0?TS[curTac()]||0:0)*(t?-1:1)}
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const cfg={nickname:'',seenOutfits:1,outfit:0,netGames:0,netWins:0,duels:0,replays:true,grounds:{},reserves:[],runLvl:"normal",run:null,runWins:0,homeLvl:0,kitMe:'home',kitVs:'home',mode:'draft',club:'orages',vs:'gourmandes',sqs:{},d:'normal',len:180,tac:'eq',f:'all',sq:[],rec:{v:0,n:0,d:0},bestStyle:0,sound:true,musicVol:80,standsVol:80,fxVol:80};
-try{const s=JSON.parse(localStorage.getItem('clic-frappe3')||'{}');for(const k in cfg)if(s[k]!=null)cfg[k]=s[k];cfg.sq=cfg.sq.filter(id=>DB[id])}catch(e){}
+const cfg={centre:null,nickname:'',seenOutfits:1,outfit:0,netGames:0,netWins:0,duels:0,replays:true,grounds:{},reserves:[],runLvl:"normal",run:null,runWins:0,homeLvl:0,kitMe:'home',kitVs:'home',mode:'draft',club:'orages',vs:'gourmandes',sqs:{},d:'normal',len:180,tac:'eq',f:'all',sq:[],rec:{v:0,n:0,d:0},bestStyle:0,sound:true,musicVol:80,standsVol:80,fxVol:80};
+try{const s=JSON.parse(localStorage.getItem('sakka-disquaire-v1')||localStorage.getItem('clic-frappe3-coach')||localStorage.getItem('clic-frappe3')||'{}');for(const k in cfg)if(s[k]!=null)cfg[k]=s[k];cfg.sq=cfg.sq.filter(id=>DB[id])}catch(e){}
 if(!cfg.grounds||typeof cfg.grounds!=='object'||Array.isArray(cfg.grounds))cfg.grounds={};if(!Array.isArray(cfg.reserves))cfg.reserves=[];
 if(!CLUB[cfg.club])cfg.club=CLUBS[0].id;if(!CLUB[cfg.vs])cfg.vs=CLUBS[1].id;if(!['club','run'].includes(cfg.mode))cfg.mode='draft';
 if(!cfg.sqs||typeof cfg.sqs!=='object')cfg.sqs={};if(!Array.isArray(cfg.sqs.draft))cfg.sqs.draft=cfg.mode==='draft'?[...cfg.sq]:[];
@@ -88,7 +88,7 @@ for(const k in cfg.sqs)cfg.sqs[k]=Array.isArray(cfg.sqs[k])?cfg.sqs[k].filter(id
 // Une ancienne feuille de match avec l’invitée ne doit pas laisser une place vide.
 if(cfg.sqs.shimokita?.length===4&&!cfg.sqs.shimokita.includes('rin'))cfg.sqs.shimokita.push('rin');
 if(cfg.mode==='club')cfg.sq=[...(cfg.sqs[cfg.club]||[])];
-const save=()=>{try{localStorage.setItem('clic-frappe3',JSON.stringify(cfg))}catch(e){}};
+let clubStored=true;const save=()=>{try{localStorage.setItem('sakka-disquaire-v1',JSON.stringify(cfg));clubStored=true}catch(e){clubStored=false}return clubStored};
 let diff=DIFF[cfg.d]||DIFF.normal,S=null,scale=1,dpr=1,last=0,running=false,AC=null,mix=null,muted=!cfg.sound,lastClk='',OPP=[];
 const keys={},mouse={x:W*.75,y:H/2,down:false};
 let AUTO=false,containUsed=false,charge=0,rDown=0,shootReq=false,passReq=false,slideReq=false,aimTouch=null,tSprint=false;

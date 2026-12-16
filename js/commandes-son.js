@@ -6,19 +6,21 @@ function resize(){let w=wrap.clientWidth;if(!w)return;dpr=Math.min(2,devicePixel
   if(cw!==cv.width||ch!==cv.height){cv.width=cw;cv.height=ch;bg=null;if(S&&!$('stadium').hidden)draw(performance.now())}}
 const ro=new ResizeObserver(resize);ro.observe(wrap);
 const toW=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/scale-PX,y:(e.clientY-r.top)/scale-PY}};
-cv.addEventListener('pointerdown',e=>{if(TM&&e.pointerType!=='mouse')return;const p=toW(e);mouse.x=p.x;mouse.y=p.y;
+cv.addEventListener('pointerdown',e=>{if(pkMatch()){pkPointer(e,S.sp.pk,true);return}if(isManaging())return;if(TM&&e.pointerType!=='mouse')return;const p=toW(e);mouse.x=p.x;mouse.y=p.y;
   if(e.pointerType==='mouse'){if(e.button===2)rDown=performance.now();else if(e.button===0){mouse.down=true;charge=0}}else if(aimTouch==null)aimTouch=e.pointerId;
   try{cv.setPointerCapture(e.pointerId)}catch(err){}e.preventDefault()});
-cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.pointerId===aimTouch){const p=toW(e);mouse.x=p.x;mouse.y=p.y}});
+cv.addEventListener('pointermove',e=>{if(pkMatch()){pkPointer(e,S.sp.pk);return}if(isManaging())return;if(e.pointerType==='mouse'||e.pointerId===aimTouch){const p=toW(e);mouse.x=p.x;mouse.y=p.y}});
 const relP=()=>{if(!rDown)return;if(containUsed){containUsed=false;rDown=0;return}const k=performance.now()-rDown>300?'lob':'pass';rDown=0;if(running)passReq=k};
-const up=e=>{if(e.pointerType==='mouse'){if(e.button===0&&mouse.down){mouse.down=false;shootReq=running}if(e.button===2)relP()}else if(e.pointerId===aimTouch)aimTouch=null};
+const up=e=>{if(isManaging()||pkMatch())return;if(e.pointerType==='mouse'){if(e.button===0&&mouse.down){mouse.down=false;shootReq=running}if(e.button===2)relP()}else if(e.pointerId===aimTouch)aimTouch=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(running&&(k==='b'||k==='escape'||k==='p')){
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(running&&k==='t'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();Centre.shortcut();return}if(running&&(k==='b'||k==='escape'||k==='p')){
     if(!e.repeat){if(benchOpen())closeBench();else if(k==='b'&&!S.shootout)openBench();else if(!NET.on)togglePause()}
     return;
   }
   if(k==='m'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target?.matches?.('input:not([type=range]),textarea,[contenteditable=true]')){toggleSound();return}
   if(running&&(benchOpen()||S.paused))return;
+  if(pkMatch()&&!isManaging()){if(!e.target?.matches?.('button:focus-visible'))pkKeys(e,S.sp.pk);return}
+  if(running&&isManaging()){if(k==='v'&&!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey)advanceCoachSpeed();return}
   keys[k]=true;
   if(running&&['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
   if(k==='tab'&&running&&!S.paused&&S.state==='play'&&S.ball.owner!==hum()){
@@ -32,7 +34,7 @@ addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=false;if(k==='e
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(running&&!S.paused)togglePause()});
 function togglePause(){if(!running||!$('mercy').hidden||NET.on)return;openBench()}
 
-const CLUB_AUDIO={"menu":"audio/menu.mp3","bank":"audio/bank.mp3"};
+const CLUB_AUDIO={"bank":"audio/bank.mp3"};
 
 // Les sons courts sont indexés en secondes dans le même enregistrement stéréo.
 // Chaque marge de boucle contient l'autre extrémité pour les décodeurs MP3 sans gapless.
@@ -64,10 +66,8 @@ function updateSliders(){
 function prepareClubAudio(){
  for(const [key,data] of Object.entries(CLUB_AUDIO)){
    const song=clubTracks[key]={buffer:null};
-   // Décodage local, sans requête réseau ni dépendance à un serveur.
-   const raw=atob(data.slice(data.indexOf(',')+1)),bytes=new Uint8Array(raw.length);
-   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-   AC.decodeAudioData(bytes.buffer).then(buffer=>{
+   // Fichier du dépôt ou data URL de la page unique : fetch lit les deux.
+   fetch(data).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(b=>AC.decodeAudioData(b)).then(buffer=>{
      song.buffer=buffer;
      if(key==='bank')song.shift=clamp((buffer.duration-64.320937)*.5,0,.044);
      updateMatchAudio()
@@ -83,12 +83,12 @@ function bed(key,output,level,ease=.18){
  let track=mix.beds[key];
  if(!track){
    if(level<=0)return;
-   const data=key==='menu'?(clubTracks.menu?.buffer?[clubTracks.menu.buffer,0,clubTracks.menu.buffer.duration]:null):soundMark(key);
+   const data=soundMark(key);
    if(!data)return;
    const [buffer,at,len]=data,trim=AC.createGain(),src=AC.createBufferSource();
    src.buffer=buffer;src.loop=true;src.loopStart=at;src.loopEnd=at+len;
    trim.gain.value=0;src.connect(trim).connect(output);
-   src.start(AC.currentTime,at+(key==='menu'?0:len*atmRand()));
+   src.start(AC.currentTime,at+len*atmRand());
    track=mix.beds[key]={src,trim};
  }
  mixSlider(track.trim,level,ease)
@@ -300,6 +300,7 @@ function sfx(kind,x=W/2,force=1){
 
 // Les chants et les percussions suivent l'action sans utiliser le hasard de la simulation.
 function nextKop(now,profile){
+ Centre.terrace(now);
  const calls=['ole','la','echo'];
  const n=mix.call;
  let name=n===0?profile.first:calls[(calls.indexOf(mix.lastCall)+1+(atmRand()<.44?1:0))%3];
@@ -344,7 +345,7 @@ function terraceEvent(kind,x,force=1){
  }
 }
 function celebrate(mine,penalty=false){
- if(!mix||AC.state!=='running'||muted||document.hidden||!running||S?.paused)return;
+ if(!mix||AC.state!=='running'||muted||document.hidden||(!pkLab&&(!running||S?.paused)))return;
  const t=AC.currentTime;
  if(t<(mix.scoredAt??-1)+.52)return;
  mix.scoredAt=t;mix.finishAt=t+1.31;mix.chantEnd=t;
@@ -404,13 +405,13 @@ function updateMatchAudio(){
  const menu=home||!$('squad').hidden,preGame=!$('intro').hidden;
  const live=running&&S&&!S.ended;
  if(mix.preview&&(now>=mix.preview||!audible||!campus||$('soundPanel').hidden))endAudition();
- const scene=!audible?'silent':live?(S.paused?'paused':'match'):mix.preview?'test':campus?(phase==='entrance'?'tunnel':'field'):preGame?'intro':menu?'menu':'rest';
+ const scene=!audible?'silent':live?(S.paused?'paused':'match'):mix.preview||pkLab?'test':campus?(phase==='entrance'?'tunnel':'field'):preGame?'intro':menu?'menu':'rest';
  if(scene!==mix.stage)startScene(scene,now);
  const field=scene==='field',tunnel=scene==='tunnel',test=scene==='test';
  const intro=scene==='intro';
- const song=scene==='menu'?.59:intro?.295:tunnel?.23:field?.34:0;
- bed('menu',mix.score,song,song?.33:.084);
+ FM.update(scene);
  const inMatch=mix.live||test;
+ Centre.weatherAudio(inMatch&&!test&&audible&&!S?.paused);
  mixSlider(mix.field,field?1:tunnel?.52:0,.14);
  bed('dusk',mix.field,(field||tunnel)?.205:0,.42);
  if((field||tunnel)&&clubTracks.bank?.buffer){
@@ -428,11 +429,11 @@ function updateMatchAudio(){
  mixSlider(mix.stands,inMatch||intro?1:0,inMatch||intro?.12:.035);
  if(!inMatch){bed('terrace',mix.seats,intro?.224:0,intro?.31:.09);return}
  const profile=ambiencePresets[pitchId]||ambiencePresets.ganbare;
- const pens=!test&&(S.shootout||S.sp?.type==='pen');
+ const pens=!!pkLab||!test&&(S.shootout||S.sp?.type==='pen');
  const b=test?null:S.ball;
  const danger=b?clamp(1-Math.min(b.x,W-b.x)/273,0,1)*clamp(1.38-Math.abs(b.y-H*.5)/(H*.5),0,1):.16;
  const late=!test&&S.t<25&&Math.abs(S.score[0]-S.score[1])<=1;
- const tense=pens&&!!S.sp;
+ const tense=pens&&(pkLab?!pkLab.p?.done:!!S.sp&&!S.sp.pk?.done);
  if(tense&&!mix.hush)releaseSounds(j=>j.group==='kop'||j.group==='goal',.091);
  mix.hush=!!tense;
  const scale=pitchId==='ganbare'?[.85,.94,1.03][fieldLevel()]:pitchId==='orages'?1.09:1;
@@ -532,9 +533,9 @@ function startLine(chat,player,text){
 }
 function chatterPair(chat,allied){
  if(chat.turn<chat.nextExchange||S.t<13||chat.exchanges>=3)return false;
- const options=BANTER.filter(([a,b,line,reply])=>a!==chat.last&&!chat.used.has(line)&&!chat.used.has(reply)&&allied.some(p=>p.id===a)&&allied.some(p=>p.id===b));
+ const options=BANTER.concat(Centre.banter(allied)).filter(([a,b,line,reply])=>a!==chat.last&&!chat.used.has(line)&&!chat.used.has(reply)&&allied.some(p=>p.id===a)&&allied.some(p=>p.id===b));
  if(!options.length)return false;
- const [a,b,line,reply]=pickLine(options);
+ const [a,b,line,reply]=pickLine(options.filter(x=>x[4]).length&&Math.random()<.65?options.filter(x=>x[4]):options);
  chat.reply={player:allied.find(p=>p.id===b),text:reply};
  chat.nextExchange=chat.turn+5+Math.floor(Math.random()*3);chat.exchanges++;
  startLine(chat,allied.find(p=>p.id===a),line);return true

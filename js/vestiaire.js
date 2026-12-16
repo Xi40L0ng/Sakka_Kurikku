@@ -29,6 +29,7 @@ function toggle(id){const d=DB[id],i=cfg.sq.indexOf(id);
   if(i>=0)cfg.sq.splice(i,1);
   else if(d.gk){cfg.sq=cfg.sq.filter(x=>!DB[x].gk);cfg.sq.push(id)}
   else{const f=cfg.sq.filter(x=>!DB[x].gk);if(f.length>=4){cfg.sq.splice(cfg.sq.indexOf(f[f.length-1]),1)}cfg.sq.push(id)}
+  if(cfg.mode==='draft')endDraft();
   cfg.sqs[sqKey()]=[...cfg.sq];save();renderSquad();$('grid').querySelectorAll('.pc').forEach(b=>b.setAttribute('aria-pressed',String(cfg.sq.includes(b.dataset.id))))}
 let S_STARS=[0,0];
 // ----- modes : draft libre / équipes -----
@@ -84,9 +85,10 @@ function renderMode(){
   const club=cfg.mode==='club',players=club&&clubStep==='players',run=cfg.mode==='run';
   $('runUI').hidden=!run;
   $('budget').hidden=club;$('clubUI').hidden=!club;$('slots').hidden=club;$('grid').hidden=club;if(club)$('fSeg').hidden=true;$('opts').hidden=false;
-  $('squadNote').textContent=run?'Coupe Sakura · Ganbare United':!club?'Une gardienne et quatre joueuses de champ. Choisis ensuite trois remplaçantes.':players?'Les postes de départ sont attribués selon les points forts de chacune.':'Choisis les deux équipes, leurs maillots et le stade.';
+  $('squadNote').textContent=run?'Coupe Sakura · Ganbare United':!club?'Cinq titulaires, sans banc. Les affinités durent le temps de la draft, revanches comprises.':players?'Les postes de départ sont attribués selon les points forts de chacune.':'Choisis les deux équipes, leurs maillots et le stade.';
   $('groundSlot').innerHTML=run?'':groundChooser(cfg.mode);
-  $('reserves').innerHTML=club||run?'':draftPanel();$('reserves').hidden=!$('reserves').innerHTML;
+  $('reserves').hidden=club||run||!draftActive();
+  $('reserves').innerHTML=$('reserves').hidden?'':draftSummary();
   $('squad').dataset.mode=cfg.mode;
 
   cupScreen();if(club){renderClub()}
@@ -111,7 +113,7 @@ $('fSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 function seg(id,attr,key){const el=$(id),paint=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[attr]==String(cfg[key]))));
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg[key]=attr==='l'?+b.dataset.l:b.dataset.d;save();paint()});paint()}
 seg('dSeg','d','d');seg('lSeg','l','len');
-function recTxt(){const r=cfg.rec,t=`Bilan solo · ${r.v} victoire${r.v>1?'s':''}, ${r.n} nul${r.n>1?'s':''}, ${r.d} défaite${r.d>1?'s':''} · record de style ${cfg.bestStyle}${cfg.netGames?'  ·  En ligne '+cfg.netWins+' V / '+cfg.netGames+' matchs  ·  Coupes en ligne '+cfg.duels:''}`;$('rec').textContent=t;$('rec2').textContent=t}
+function recTxt(){$('rec2').textContent=''}
 
 // Le mode est donné par le bouton : « Au match » du draft et « Au match » des équipes ne partagent rien.
 let LAST_MODE='draft',MINE=null;
@@ -135,17 +137,21 @@ function showIntro(mode=LAST_MODE){
   if(NET.gone)return netGone(NET.goneMsg);
   if(NET.on)mode=NET.mode;
   LAST_MODE=mode;
+  if($('skRadio').open)$('skRadio').close();
+  $('asCoach').hidden=$('coachHint').hidden=NET.on||!!CUP;
+  $('coachHint').textContent=mode==='draft'?'En mode coach, gère les consignes et l’énergie de ton cinq. La draft se joue sans banc.':'En mode coach, les joueuses gèrent le terrain. À toi les consignes et les changements.';
+  $('kick').textContent=NET.on?"Coup d’envoi":"Jouer";
   $('filmToggle').checked=cfg.replays&&!RM;$('filmToggle').parentElement.hidden=RM;
   pitchId=NET.on&&isGround(NET.pitch)?NET.pitch:selectedPitch(mode);bg=null;
   const venue=CAMPUS[pitchId];$('matchGround').textContent=venue.ground;
-  $('venueIntro').textContent=venue.ground+'  ·  '+venue.place+'  ·  '+venue.light;
+  $('venueIntro').textContent=venue.ground+'  ·  '+venue.place+'  ·  '+venue.light;Centre.venue();
   window.scrollTo(0,0);
   hideHome();
   if(NET.on){matchRules={difficulty:'mp',length:NET.len};diff=DIFF.mp;OPP=NET.opp;MINE=NET.mine;setLooks(NET.myClub,NET.oppClub,NET.role==='guest'?1:0,NET.myKit,NET.oppKit)}
   else{matchRules={difficulty:cfg.d,length:cfg.len};diff=DIFF[matchRules.difficulty]||DIFF.normal;
     if(mode==='run'&&cfg.run){const st=RUN_STAGES[cfg.run.stage];matchRules.difficulty=runDiff();diff=DIFF[runDiff()];MINE=runLineup();OPP=st.ids();setLooks('ganbare',st.club,0,'home','home')}
     else if(mode==='club'){MINE=lineup(cfg.sqs[cfg.club]||[])||best5(cfg.club);OPP=best5(cfg.vs);setLooks(cfg.club,cfg.vs,0,cfg.kitMe,cfg.kitVs)}
-    else{MINE=lineup(cfg.sqs.draft||[]);OPP=aiSquad(diff.bud,[...MINE,...draftReserves(MINE)]);setLooks(null,null)}}
+    else{MINE=lineup(cfg.sqs.draft||[]);OPP=aiSquad(diff.bud,MINE);setLooks(null,null)}}
   const mine=MINE;paintTac();
   S_STARS=[starsOf(mine),starsOf(OPP)];
   const logoOf=t=>{const c=CLUBS.find(x=>x.name===TEAM[t].name);return c&&c.logo?`<img class="vslogo" src="${c.logo}" alt="">`:''};
@@ -155,10 +161,11 @@ function showIntro(mode=LAST_MODE){
   $('kitNote').hidden=!KIT_NOTE;$('kitNote').textContent=KIT_NOTE;
   $('udog').hidden=Math.abs(gap)<UNDERDOG_GAP;$('udog').textContent=Math.abs(gap)>=UNDERDOG_GAP?`Underdog : ${TEAM[weak].name} ${vb(weak,'part','partent')} avec ${String(Math.abs(gap)).replace('.',',')} étoile${Math.abs(gap)>1?'s':''} de retard.`:'';
   $('squad').hidden=true;$('stadium').hidden=false;S=null;resize();newMatch();clock();draw(performance.now());running=false;updateMatchAudio();['end','pause','mercy','netov'].forEach(i=>$(i).hidden=true);$('intro').hidden=false;if(NET.on)netIntro();else netIntroOff();if(mode==='run'&&cfg.run){$('introTitle').textContent='Coupe Sakura · '+RUN_STAGES[cfg.run.stage].name;$('toSquad').textContent='Retour au tournoi'}}
-function start(){if(NET.role==='guest'||NET.gone||running)return;clearPitchInput();ac();$('intro').hidden=true;charge=0;mouse.down=false;newMatch();running=true;if(NET.role==='host')netStartHost();updateMatchAudio()}
-function toSquad(){if(CUP)return cupReturn();clearPitchInput();if(NET.room)netLeave();running=false;hideHome();updateMatchAudio();
+function start(asCoach=false){if(NET.role==='guest'||NET.gone||running)return;clearPitchInput();ac();$('intro').hidden=true;charge=0;mouse.down=false;newMatch(asCoach===true);running=true;if(NET.role==='host')netStartHost();updateMatchAudio();if(isManaging())openBench()}
+function toSquad(){AUTO=false;if(CUP)return cupReturn();clearPitchInput();if(NET.room)netLeave();running=false;hideHome();updateMatchAudio();
   homeView='team';$('squad').dataset.view=homeView;$('squadTitle').textContent=modeNames[cfg.mode];$('squadNote').hidden=false;if(S)S.paused=false;['end','pause','mercy','intro'].forEach(i=>$(i).hidden=true);$('stadium').hidden=true;window.scrollTo(0,0);$('squad').hidden=false;renderSquad();renderGrid();recTxt()}
 $('play').addEventListener('click',()=>{ac();showIntro('draft')});$('playClub').addEventListener('click',()=>{ac();showIntro('club')});$('kick').addEventListener('click',start);
+$('asCoach').addEventListener('click',()=>{if(!NET.on&&!CUP&&!$('intro').hidden){start(true);goFull()}});
 $('again').addEventListener('click',()=>{if(cupOn())return;if(NET.role==='guest')return;showIntro()});$('toSquad').addEventListener('click',toSquad);
 $('resume').addEventListener('click',()=>closeBench());
 const bp=$('bPass');bp.addEventListener('pointerdown',e=>{rDown=performance.now();e.preventDefault()});['pointerup','pointercancel'].forEach(t=>bp.addEventListener(t,relP));
@@ -168,12 +175,20 @@ $('bSwitch').addEventListener('click',manualSwitch);
 const spb=$('bSpr');spb.addEventListener('pointerdown',e=>{tSprint=true;spb.classList.add('on');e.preventDefault()});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>spb.addEventListener(t,()=>{tSprint=false;spb.classList.remove('on')}));
 const FORM={off:[[10,10],[19,5],[19,15],[25,10]],eq:[[7,10],[14,5],[14,15],[21,10]],def:[[5,10],[10,5],[10,15],[17,10]]};
-function paintTac(){$('tac').title=STYLES[teamPlan(0)].hint+' Clique pour régler la hauteur du bloc.';const id=teamPlan(0),native=cfg.tac==='eq'&&id!=='draft';
+function setBlock(mode){
+ if(!Object.hasOwn(TS,mode)||!running||S.ended||S.shootout)return;
+ cfg.tac=mode;save();paintTac();
+ if(S){S.plan[0].left=0;S.blk[0].left=0}if(isManaging()&&benchOpen())renderDugout();else if(isManaging())coachPeriod()
+}
+function paintTac(){$('tac').title=STYLES[teamPlan(0)].hint+' Clique pour changer la hauteur du bloc. T ouvre le tableau tactique.';const id=teamPlan(0),native=cfg.tac==='eq'&&id!=='draft';
   $('tacN').textContent=native?({ganbare:'Contre',orages:'Pressing',gourmandes:'Jeu court',shimokita:'Jeu libre'})[id]:TN[cfg.tac];
+  if(isManaging()){$('tacN').textContent=({off:'Bloc haut',eq:'Bloc naturel',def:'Bloc bas'})[cfg.tac];$('tac').title='Changer la hauteur du bloc. B ouvre le coaching, T ouvre le tableau tactique.'}
   const shapes={ganbare:[[5,10],[9,6],[9,14],[21,10]],orages:[[11,10],[21,6],[21,14],[25,10]],gourmandes:[[9,10],[15,6],[15,14],[20,10]],shimokita:[[8,10],[15,3],[15,17],[23,10]]};
-  $('tacDots').innerHTML=(native?shapes[id]:FORM[cfg.tac]).map(([x,y])=>`<circle cx="${x+2}" cy="${y}" r="1.8"/>`).join('')+'<circle cx="2.5" cy="10" r="1.8" fill="#9b5cff"/>'}
-$('tac').addEventListener('click',()=>{const o=['off','eq','def'];cfg.tac=o[(o.indexOf(cfg.tac)+1)%3];save();paintTac()});paintTac();
-$('hP').addEventListener('click',()=>{if(running)togglePause()});
+  const spots=cfg.centre?.plans?.[id]?.spots;
+  const mini=spots?spots.slice(1).map(([x,y])=>[clamp(x*.235+TS[cfg.tac]/18,3,25),y*.18+1]):native?shapes[id]:FORM[cfg.tac];
+  $('tacDots').innerHTML=mini.map(([x,y])=>`<circle cx="${x+2}" cy="${y}" r="1.8"/>`).join('')+'<circle cx="2.5" cy="10" r="1.8" fill="#9b5cff"/>'}
+$('tac').addEventListener('click',()=>{const o=['off','eq','def'];setBlock(o[(o.indexOf(cfg.tac)+1)%3])});paintTac();
+$('hP').addEventListener('click',()=>{if(running){if(isManaging()&&!S.shootout)Centre.shortcut();else togglePause()}});
 const MOTION_ATLASES={"walk":{"width":448,"height":536,"cols":4,"sheetSize":16,"count":25,"sheets":[{"x":172,"y":28,"w":166,"h":508,"src":"img/coach/walk-1.webp"},{"x":159,"y":28,"w":187,"h":508,"src":"img/coach/walk-2.webp"}]},"step":{"width":448,"height":536,"cols":4,"sheetSize":16,"count":46,"sheets":[{"x":185,"y":30,"w":135,"h":497,"src":"img/coach/step-1.webp"},{"x":186,"y":29,"w":136,"h":498,"src":"img/coach/step-2.webp"},{"x":186,"y":30,"w":135,"h":497,"src":"img/coach/step-3.webp"}]},"pickup":{"width":448,"height":536,"cols":4,"sheetSize":16,"count":121,"sheets":[{"x":21,"y":30,"w":427,"h":505,"src":"img/coach/pickup-1.webp"},{"x":161,"y":69,"w":223,"h":458,"src":"img/coach/pickup-2.webp"},{"x":153,"y":122,"w":232,"h":406,"src":"img/coach/pickup-3.webp"},{"x":14,"y":22,"w":434,"h":514,"src":"img/coach/pickup-4.webp"},{"x":33,"y":23,"w":415,"h":506,"src":"img/coach/pickup-5.webp"},{"x":10,"y":22,"w":438,"h":508,"src":"img/coach/pickup-6.webp"},{"x":6,"y":38,"w":442,"h":491,"src":"img/coach/pickup-7.webp"},{"x":3,"y":22,"w":445,"h":507,"src":"img/coach/pickup-8.webp"}]}};
 const renderedMotion=new WeakMap();
 const motionReady=Promise.all(Object.values(MOTION_ATLASES).flatMap(atlas=>
@@ -189,6 +204,7 @@ const motionReady=Promise.all(Object.values(MOTION_ATLASES).flatMap(atlas=>
     }
   })
 ));
+motionReady.then(()=>window.bootDone?.('motion'));
 let homeAudio=false,homeView='team',arrivalRun=0,arrivedOnce=false;
 const OUTFITS=[
  {name:'Shionagi',desc:'Survêtement du club',sw:'#789ed2',ready:()=>true},
@@ -1083,7 +1099,8 @@ function walkArrival(from,to,duration,ticket,clip='walk'){
     if(!RM&&beat>foot){foot=beat;sfx('footstep',W*x/100,.77)}
   });
 }
-function showHome(){
+function showHome(){AUTO=false;
+ endDraft();
   if(CUP)return cupReturn();
   if(NET.room)netLeave();
   arrivalRun++;
@@ -1107,7 +1124,7 @@ function hideHome(){panelOpen(false);
   $('home').hidden=true;
   document.body.classList.remove('home-open');
   $('gameHeader').hidden=false;
-  $('guide').hidden=false;
+  $('guide').hidden=true;
   updateMatchAudio();
 }
 function syncFullBtn(){const on=!!document.fullscreenElement;for(const b of document.querySelectorAll('.full-btn')){b.textContent=on?'⤡':'⛶';b.title=b.ariaLabel=on?'Quitter le plein écran':'Plein écran'}}
@@ -1238,6 +1255,7 @@ async function pickUpBall(){
   openFieldMode('club');
 }
 function openFieldMode(mode){
+  endDraft();
   duelPage=mode==='duel';if(duelPage)mode='club';
   clubStep='teams';
   swapSel=null;

@@ -3,12 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sakkā Kurikku · Underdogs</title>
+<title>Sakkā Kurikku · Underdogs · V8.2 · Disquaire de Shimokita · Shionagi FM</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Inter:wght@400;600;700&family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<script>
+// Écran de chargement : suit les scripts et les images de la page, puis s'efface.
+(()=>{const seen=new Set,need=new Set(['page','motion']);
+ const tick=e=>{const t=e.target;if(!t||(t.tagName!=='SCRIPT'&&t.tagName!=='IMG'))return;seen.add(t);
+  const box=document.getElementById('boot'),bar=document.getElementById('bootBar');if(!box||!bar)return;
+  const all=document.querySelectorAll('script[src],img[src]').length,p=Math.min(95,Math.round(seen.size/Math.max(all,seen.size,1)*100));
+  bar.style.width=p+'%';box.setAttribute('aria-valuenow',p)};
+ addEventListener('load',tick,true);addEventListener('error',tick,true);
+ window.bootDone=k=>{need.delete(k);if(need.size)return;const box=document.getElementById('boot');if(!box||box.classList.contains('done'))return;
+  removeEventListener('load',tick,true);removeEventListener('error',tick,true);
+  document.getElementById('bootBar').style.width='100%';box.setAttribute('aria-valuenow',100);box.classList.add('done');setTimeout(()=>box.remove(),520)};
+ addEventListener('load',()=>bootDone('page'));
+ // Ne jamais laisser le jeu caché derrière l'écran si une ressource traîne.
+ setTimeout(()=>{need.clear();bootDone('')},25000)})();
+</script>
 </head>
 <body>
+<div id="boot" role="progressbar" aria-label="Chargement du jeu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <div class="boot-in">
+    <p class="boot-title">Sakkā Kurikku<small>Underdogs</small></p>
+    <div class="boot-track"><i id="bootBar"><span class="boot-ball" aria-hidden="true"></span></i></div>
+    <p class="boot-fm"><span class="boot-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Shionagi FM se cale sur la fréquence…</p>
+  </div>
+</div>
 <main id="home" class="intro-home" data-phase="title">
   <section id="titleScreen" class="intro-title" aria-label="Sakkā Kurikku : Underdogs">
     <div class="intro-title-inner">
@@ -64,6 +86,8 @@
 </svg><span>Coupes</span>
       </button>
     </div>
+    <div id="skField"><button data-centre="links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M12 5v14M2 9h3v6H2m20-6h-3v6h3"/><circle cx="12" cy="12" r="3"/></svg>Mon club</button><button data-centre="train">Entraînement</button></div>
+    <button type="button" class="fmChip" id="homeRadio" aria-label="Ouvrir Shionagi FM" aria-haspopup="dialog" aria-controls="skRadio"><span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="fmTag"><small>SHIONAGI FM</small><b>Écouter la radio</b></span></button>
     <button id="soundDesk" class="home-full" type="button" aria-label="Réglages audio" title="Réglages audio" aria-controls="soundPanel" aria-expanded="false">
       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M16 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path class="off" d="m16 10 5 5m0-5-5 5"/>
@@ -71,6 +95,7 @@
     </button>
     <section id="soundPanel" aria-label="Réglages audio" hidden>
       <header><strong>Son</strong><button id="mixMute" type="button" aria-pressed="false">Couper le son</button><button type="button" id="mixClose" aria-label="Fermer">×</button></header>
+      <button type="button" class="fmChip" id="fmMixer" aria-label="Ouvrir Shionagi FM" aria-haspopup="dialog" aria-controls="skRadio"><span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="fmTag"><small>SHIONAGI FM</small><b>Écouter la radio</b></span></button>
       <label>Musique<input id="musicVol" type="range" min="0" max="100" step="1"><output for="musicVol"></output></label>
       <label>Ambiance<input id="standsVol" type="range" min="0" max="100" step="1"><output for="standsVol"></output></label>
       <label>Bruitages<input id="fxVol" type="range" min="0" max="100" step="1"><output for="fxVol"></output></label>
@@ -83,7 +108,7 @@
     <p id="arrivalCaption" class="intro-caption" aria-live="polite"></p>
   </section>
 </main>
-<header class="top" id="gameHeader" hidden><h1>Sakkā Kurikku <span>·</span> Underdogs</h1><span class="top-btns"><button type="button" class="home-back full-btn" title="Plein écran" aria-label="Plein écran">⛶</button><button type="button" class="home-back" id="gameHome">Accueil</button></span></header>
+<header class="top" id="gameHeader" hidden><h1>Sakkā Kurikku <span>·</span> Underdogs</h1><button type="button" class="fmChip" id="headerRadio" aria-label="Ouvrir Shionagi FM" aria-haspopup="dialog" aria-controls="skRadio"><span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="fmTag"><small>SHIONAGI FM</small><b>Écouter la radio</b></span></button><span class="top-btns"><button type="button" class="home-back" id="gameHome">Accueil</button><button type="button" class="home-back full-btn" title="Plein écran" aria-label="Plein écran">⛶</button><button class="home-back" id="skTop" data-centre="links">Mon club</button></span></header>
 
 <section class="squad" id="squad" aria-labelledby="squadTitle" hidden><div class="pan">
   <div class="sqTop">
@@ -105,11 +130,11 @@
   </div>
   <div class="seg" id="fSeg" style="margin-bottom:14px"><span>Afficher</span><button data-f="all">Tous</button><button data-f="L">SSR</button><button data-f="O">SR</button><button data-f="A">R</button><button data-f="B">N</button><button data-f="G">Gardiennes</button></div>
   <div class="grid" id="grid"></div>
-  <p class="rec" id="rec"></p>
+  
 </div></section>
 
 <div class="miniov" id="miniov" hidden><div class="mgc" role="dialog" aria-modal="true" aria-label="Petit boulot">
-  <div class="mgh"><b id="mgTitle">💼 Petit boulot</b><span id="mgWho"></span></div>
+  <div class="mgh"><b id="mgTitle">💼 Petit boulot</b><button type="button" class="ghost" hidden id="jobLeave">Quitter</button><span id="mgWho"></span></div>
   <div class="mgw"><canvas id="mc" width="880" height="550"></canvas>
     <div class="mgend" id="mgEnd" hidden><p id="mgRes"></p><button class="go" id="mgOk" type="button">Retour au tournoi</button></div></div>
   <p class="mgt" id="mgRules"></p>
@@ -144,15 +169,30 @@
         <span class="speakerPic"><img id="speakerHead" alt=""></span>
         <span class="speech"><b id="speakerName"></b> <span id="speakerWords"></span></span>
       </div>
-      <div class="ov" id="intro" hidden><div class="card"><h2 id="introTitle">Avant-match</h2><div id="venueIntro"></div><div class="vs" id="vs"></div><p class="udog" id="udog" hidden></p><p class="kitnote" id="kitNote" hidden></p><p class="thint">Pouce gauche n'importe où à gauche : déplacer (à fond = sprint). À droite : Tir, Passe, Tacle. Tir vise le but, Passe la coéquipière entourée.</p><label class="filmToggle"><input type="checkbox" id="filmToggle"> Ralentis des buts marquants</label><button class="go" id="kick">Coup d'envoi</button><p class="mpw" id="introWait" hidden>L'hôte va donner le coup d'envoi…</p></div></div>
+      <div class="ov" id="intro" hidden><div class="card"><h2 id="introTitle">Avant-match</h2><div id="venueIntro"></div><div class="vs" id="vs"></div><p class="udog" id="udog" hidden></p><p class="kitnote" id="kitNote" hidden></p><p class="thint">Pouce gauche n'importe où à gauche : déplacer (à fond = sprint). À droite : Tir, Passe, Tacle. Tir vise le but, Passe la coéquipière entourée.</p><label class="filmToggle"><input type="checkbox" id="filmToggle"> Ralentis des buts marquants</label><div class="skActions"><button class="go" id="kick">Coup d'envoi</button><button type="button" class="go" id="asCoach" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="15" r="1.6"/><path stroke-linecap="round" stroke-linejoin="round" d="M7 8l3 3m0-3-3 3m5 5q5-1 5-8m-3 2 3-2 2 3"/></svg>Coacher</button></div><p id="coachHint" hidden>En mode coach, les joueuses gèrent le terrain. À toi les consignes et les changements.</p><p class="mpw" id="introWait" hidden>L'hôte va donner le coup d'envoi…</p></div></div>
       <div class="ov" id="netov" hidden><div class="card"><h2>En ligne</h2><p id="netP"></p><button class="go" id="netBack" type="button">Retour au vestiaire</button></div></div>
       <div class="ov" id="end" hidden><div class="card endc"><div id="endBody"></div>
-        <div class="ebtn"><button class="go" id="again">Rejouer</button><button class="ghost" id="toSquad">Vestiaire</button></div><div class="rec" id="rec2"></div></div></div>
+        <div class="ebtn"><button class="ghost" data-centre="log">Journal</button><button class="go" id="again">Rejouer</button><button class="ghost" id="toSquad">Vestiaire</button></div><div class="rec" id="rec2"></div></div></div>
       <div class="ov" id="mercy" hidden><div class="card"><h2>+3 buts d'avance</h2><p id="mercyP"></p><button class="go" id="mStop">Arrêter le match</button><button class="ghost" id="mGo">Continuer</button></div></div>
       <div class="ov" id="pause" hidden><div class="board" role="dialog" aria-modal="true" aria-labelledby="changeTitle">
         <div class="boardHead"><div><div id="pauseOverline"></div><h2 id="changeTitle">Remplacements</h2></div>
-        <button id="resume" type="button">Reprendre <span aria-hidden="true">▶</span></button></div>
-        <div class="benchGrid"><section><h3>Sur le terrain <span id="budgetLive"></span></h3><div id="onPitch"></div></section>
+        <button type="button" data-centre="plan">Tactique</button><button id="resume" type="button">Reprendre <span aria-hidden="true">▶</span></button></div>
+        <section id="dugout" hidden aria-label="Coaching">
+  <div class="dugReport">
+    <img id="dugFace" alt="">
+    <div><small id="dugLabel">Rapport du staff</small><p id="dugAdvice"></p></div>
+    <div id="dugStats"></div>
+  </div>
+  <div id="dugOrders">
+    <div role="group" aria-label="Hauteur du bloc"><h4>Hauteur du bloc</h4>
+    <div><button data-block="def">Bas</button><button data-block="eq">Club</button><button data-block="off">Haut</button></div><p id="dugHeight"></p></div>
+    <div role="group" aria-label="Construction"><h4>Construction</h4>
+    <div><button data-build="short">Courte</button><button data-build="club">Club</button><button data-build="direct">Directe</button></div><p id="dugBuild"></p></div>
+    <div role="group" aria-label="Pressing"><h4>Pressing</h4>
+    <div><button data-press="wait">Repli</button><button data-press="club">Club</button><button data-press="hunt">Intense</button></div><p id="dugPress"></p></div>
+  </div>
+ </section>
+<div class="benchGrid"><section><h3>Sur le terrain <span id="budgetLive"></span></h3><div id="onPitch"></div></section>
         <section><h3>Sur le banc</h3><div id="offPitch"></div><div id="swapCompare"></div></section></div>
         <div class="boardEnd"><button id="benchQuit" type="button">Quitter</button><span id="swapNotice" role="status"></span><button id="swapConfirm" type="button" disabled>⇄ Remplacer</button></div>
       </div></div>
@@ -164,7 +204,7 @@
         <div class="row"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M7 1 2 4l2 5 2-1v11h12V8l2 1 2-5-5-3c-1 2-2.5 3-5 3S8 3 7 1z" fill="#3fb6ff" stroke="#0f4f80"/></svg><em>Les Vagues</em><b id="sB">0</b></div>
       </div>
       <button class="tac" id="tac" title="Changer la tactique de ton équipe"><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" rx="3" fill="#2e8a1c"/><g fill="#ff5a3c" id="tacDots"></g></svg><span id="tacN">Équilibrée</span></button>
-      <span id="matchGround"></span><div class="ctl"><button id="hB" type="button" title="Remplacements (B)">⇄ Banc</button><button id="hP" aria-label="Pause">❚❚</button><button id="hS" aria-label="Couper le son">♪</button><button id="hQ">Quitter</button></div>
+      <span id="matchGround"></span><div class="ctl"><button type="button" id="dugSpeed" hidden title="Vitesse du match (V)" aria-label="Changer la vitesse du match" aria-live="polite">×1</button><button id="hB" type="button" title="Remplacements (B)">⇄ Banc</button><button id="hP" aria-label="Pause">❚❚</button><button id="hS" aria-label="Couper le son">♪</button><button id="hQ">Quitter</button></div>
     </div>
     <div class="tpad" id="tpad" aria-hidden="true">
       <div class="tzone" id="tZone"></div><i class="tbase" id="tBase"></i><i class="tknob" id="tKnob"></i>
@@ -176,26 +216,96 @@
   </div>
 </main>
 
-<details id="guide" hidden><summary>Commandes et astuces de jeu</summary><section class="help" id="help" aria-label="Commandes et bonus">
+<div id="guide" hidden><section class="help" id="help" aria-label="Commandes et bonus">
   <div><kbd>Souris</kbd>Ta joueuse court vers le curseur</div>
   <div><kbd>Clic gauche / Tir</kbd>Maintiens pour doser une frappe. La joueuse se place sous le cercle bleu. Vise et tire même un peu avant l’arrivée du ballon pour préparer une tête.</div>
   <div><kbd>Clic droit / E / Passe</kbd>Appui court : passe au sol. Maintiens en visant une coéquipière pour centrer. Le cercle bleu aide à se placer sur un centre ou un ballon dévié.</div>
   <div><kbd>Une touche</kbd>Passe ou tire juste avant le contact. Un bon contrôle laisse plus de temps pour réussir le geste.</div>
   <div><kbd>Gardienne</kbd>Bouge au clavier ou vise à l’intérieur de la surface. Tu as 5 secondes pour passer ou dégager avant la relance automatique.</div>
-  <div><kbd>B / Banc</kbd>Remplace une joueuse. En solo, le chrono s’arrête. En ligne, la partie continue.</div>
+  <div><kbd>B / Banc</kbd>Accède aux remplacements et aux consignes. La draft se joue à cinq sans banc. En solo, le chrono s’arrête. En ligne, la partie continue.</div>
   <div><kbd>Tab / Changer</kbd>Prends le contrôle d’une autre joueuse quand tu n’as pas le ballon.</div>
-  <div><kbd>Tactique</kbd>Chaque club a son style. Clique sur la tactique pour avancer le bloc, revenir au plan du club ou reculer les lignes.</div>
+  <div><kbd>Tactique</kbd>Chaque club a son style. Appuie sur le nom pour avancer ou reculer le bloc. La touche T ouvre le tableau et les consignes. Le bouton Banc ou Équipe y donne aussi accès.</div>
   <div><kbd>Ralenti</kbd>Espace ou un appui sur le terrain permet de passer le ralenti. En ligne, la pause après un but dure trois secondes pour tout le monde.</div>
   <div><kbd>Coupe des amis</kbd>Crée un salon et partage le code. L’hôte lance le tirage dès que le groupe est au complet. Chaque vainqueur avance dans le tableau, avec tirs au but en cas de nul. L’hôte garde son onglet ouvert jusqu’à la finale.</div>
   <div><kbd>Une-deux</kbd>Remets en une touche à la joueuse qui vient de te servir : ta prochaine frappe est en feu (plus forte, plus précise, dure à arrêter)</div>
   <div><kbd>Combo</kbd>Chaque geste en une touche monte le combo. À x3, une reprise part en feu toute seule. Perdre le ballon le remet à zéro</div>
   <div><kbd>Défendre</kbd>Clic gauche près de la porteuse : tacle debout, sans tomber. Ailleurs, ou <kbd>Espace</kbd> : tacle glissé. Un glissé de dos ou raté peut siffler une faute.</div>
   <div><kbd>Clic droit maintenu / C</kbd>Contenir : ta joueuse se place entre la porteuse et ton but et la suit</div>
-  <div><kbd>Coups de pied arrêtés</kbd>Coup franc : vise et tire, ou passe. Penalty adverse : clique en haut, au centre ou en bas du but pour plonger</div>
+  <div><kbd>Coups de pied arrêtés</kbd>Coup franc : vise et tire, ou passe. Penalty : clique dans le but pour tirer ou plonger, ou vise avec les flèches et valide avec Entrée.</div>
   <div><kbd>Appels</kbd>En solo, les flèches bleues indiquent les appels de tes coéquipières. En ligne, regarde leurs courses pour les servir.</div>
   <div><kbd>Compétences</kbd>Les compétences des SSR et SR se déclenchent selon la situation. Un halo signale leur activation et leur nom apparaît en bord de terrain.</div>
   <div><kbd>Maj</kbd>Sprint · <kbd>P</kbd> pause · <kbd>M</kbd> son</div>
-</section></details>
+  <div><kbd>Énergie</kbd>Le sprint et le temps de jeu réduisent la récupération maximale. Une forte endurance ralentit cette baisse. Le banc permet de souffler jusqu’au repère doré.</div>
+</section></div>
+
+<dialog id="v8Sign" aria-label="Nouvelle recrue"></dialog>
+<dialog id="v8Meet" aria-labelledby="storyTitle">
+ <div class="v8Set"><canvas id="v8Stage" aria-label="L’entraîneuse vue de dos, face à une joueuse de Ganbare"></canvas><div class="v8Dust"></div></div>
+ <div class="sceneHead"><img alt=""><div><small>COUPE SAKURA &nbsp; / &nbsp; RENCONTRE</small><h2 id="storyTitle"></h2></div><button id="v8Skip">Passer ››</button></div>
+ <div class="scriptBar"><div class="v8By" id="v8By"></div><div id="v81Summary" hidden></div><div id="v8Words" aria-live="polite"></div><div id="v8Responses"></div></div>
+ <button id="v8Back" aria-label="Réplique précédente">‹</button><button id="v8Go">Suite &nbsp; ❯</button>
+</dialog>
+<dialog id="pkLab" aria-label="Séance de tirs au but">
+  <header><strong>Tirs au but</strong><span id="pkTurn" aria-live="polite"></span><button type="button" id="pkExit">Quitter</button></header>
+  <div class="pkStage">
+   <canvas id="pkField" width="1608" height="909" tabindex="0" aria-label="Clique dans le but ou utilise les flèches puis Entrée pour tirer ou plonger"></canvas>
+   <div id="pkOver" hidden><div><small>TIRS AU BUT</small><strong id="pkFinal"></strong><button id="pkAgain" type="button">Rejouer</button></div></div>
+  </div>
+</dialog>
+<dialog id="centre" aria-labelledby="skTitle">
+<div class="skHead"><div class="skBrand"><span class="skMark" aria-hidden="true"></span><strong id="skTitle">Mon club</strong></div><div id="skNote" role="status"></div><button id="skClose" aria-label="Fermer">Fermer ×</button></div>
+<nav id="skNav" aria-label="Mon club"></nav><div id="skBody"></div></dialog>
+<dialog id="skRadio" aria-labelledby="fmHeading">
+ <header class="fmHead"><div><div class="fmBroadcast"><i></i> CLUB RADIO</div><h2 id="fmHeading">Shionagi <em>FM</em></h2></div>
+ <button type="button" id="rsSwitch" aria-controls="rsCrate" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22m0 7a4 4 0 1 1 0 8 4 4 0 0 1 0-8m0-4a8 8 0 0 0-8 8h1.5A6.5 6.5 0 0 1 12 5.5zm0 16a8 8 0 0 0 8-8h-1.5a6.5 6.5 0 0 1-6.5 6.5z"/></svg><span>Disquaire</span></button>
+ <button type="button" id="fmClose" aria-label="Fermer la radio">×</button></header>
+ <div class="fmContent">
+  <section class="fmDeck" aria-label="Lecteur">
+   <button id="fmArt" type="button" aria-label="Agrandir la pochette" title="Agrandir la pochette"><img id="fmFace" alt=""></button>
+   <div class="fmInfo" aria-live="polite"><b id="fmName"></b><span id="fmBy"></span></div>
+   <div class="fmLine"><output id="fmNow">0:00</output><input type="range" min="0" max="1" value="0" step=".1" id="fmSeek" aria-label="Position dans le morceau"><span id="fmDur"></span></div>
+   <div class="fmTransport">
+    <button type="button" id="fmBack" title="Morceau précédent" aria-label="Morceau précédent"><svg viewBox="0 0 24 24"><path d="M4 5h3v14H4zm16 0L8 12l12 7z"/></svg></button>
+    <button type="button" id="fmToggle" aria-label="Pause"><svg viewBox="0 0 24 24"><path id="fmPlayIcon" d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
+    <button type="button" id="fmNext" title="Morceau suivant" aria-label="Morceau suivant"><svg viewBox="0 0 24 24"><path d="M17 5h3v14h-3zM4 5l12 7-12 7z"/></svg></button>
+   </div>
+   <label class="fmVol">Musique<input type="range" min="0" max="100" step="1" id="fmVolume"><output id="fmPct" for="fmVolume"></output></label>
+  </section>
+  <section class="fmShelf" aria-labelledby="fmTracksLabel">
+   <div class="fmSub"><h3 id="fmTracksLabel">Titres <small id="fmCount"></small></h3><button type="button" id="fmAuto" aria-pressed="true" title="Laisser la musique suivre les menus">Auto</button></div>
+   <div id="fmList"></div>
+   <p id="fmNote" role="status"></p>
+  </section>
+ </div>
+<section id="rsCrate" aria-label="Le disquaire de Shimokita" hidden>
+ <div id="rsHero">
+  <small>DISQUAIRE • SHIMOKITA</small><h2>Chez Rin</h2>
+  <div id="rsIntro"></div>
+  <div id="rsTickets"></div>
+ </div>
+ <div id="rsBody">
+  <div class="rsBins">
+   <div class="rsLabel"><b>Dans les bacs</b><span id="rsTotal"></span></div>
+   <div id="rsStock"></div>
+   <div class="rsLabel"><b>Éditions spéciales</b><span id="rsBCount"></span></div>
+   <div id="rsRare"></div>
+  </div>
+  <section id="rsChoice" aria-label="Fiche du disque">
+   <div id="rsCard">
+    <div id="rsJacket"><div id="rsDisc" aria-hidden="true"></div><button id="rsBig" aria-label="Agrandir la pochette" type="button"><img id="rsPic" alt=""></button></div>
+    <div id="rsMeta"><small id="rsSerial"></small><h3 id="rsTitle"></h3><div id="rsName"></div></div>
+   </div>
+   <div id="rsActions"><button type="button" id="rsPlay"></button><button type="button" id="rsTake"></button></div>
+   <div id="rsTalk" aria-live="polite"></div>
+   <button id="rsSurprise" hidden type="button">Découvrir la face B de Suzie →</button>
+  </section>
+ </div>
+</section>
+<section id="rsZoom" hidden aria-label="Pochette agrandie">
+ <button type="button" id="rsSmall" aria-label="Réduire la pochette"><img id="rsFull" alt=""></button>
+ <button type="button" id="rsReturn">← Retour</button>
+</section>
+</dialog>
 
 <script src="js/donnees.js"></script>
 <script src="js/en-ligne-etat.js"></script>
@@ -211,5 +321,8 @@
 <script src="js/tactile.js"></script>
 <script src="js/campagne.js"></script>
 <script src="js/mini-jeux.js"></script>
+<script src="js/mon-club.js"></script>
+<script src="js/rencontres.js"></script>
+<script src="js/radio.js"></script>
 </body>
 </html>
