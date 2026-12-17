@@ -1162,7 +1162,9 @@ function replayFrame(now,s){
  cx.save();projecting=true;
  try{
   cx.setTransform(s*zoom,0,0,s*zoom,cv.width/2-s*x*zoom,cv.height/2-s*y*zoom);
-  cx.drawImage(bg,-PX,-PY,W+2*PX,H+2*PY);drawBallShadow(b);
+  cx.drawImage(bg,-PX,-PY,W+2*PX,H+2*PY);
+  // Le ralenti garde la météo du match (pluie, vent, nuit).
+  Centre.atmosphere(cx,now);drawBallShadow(b);
   const cast=a.players.map((p,i)=>{
     const other=z.players[i],q={...S.P[i],...DB[p.id],...lerp(p,other),ph:mix(p.ph,other.ph),airAnim:mix(p.airAnim,other.airAnim),human:false,kc:0};
     if(q.foot)footActions.set(q,q.foot);return q;

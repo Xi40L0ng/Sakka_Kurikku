@@ -139,6 +139,8 @@ function showIntro(mode=LAST_MODE){
   LAST_MODE=mode;
   if($('skRadio').open)$('skRadio').close();
   $('asCoach').hidden=$('coachHint').hidden=NET.on||!!CUP;
+  SOLO_PICK=null;$('soloPick').hidden=true;$('asSolo').setAttribute('aria-expanded','false');
+  $('asSolo').hidden=NET.on||!!CUP||mode==='run';
   $('coachHint').textContent=mode==='draft'?'En mode coach, gère les consignes et l’énergie de ton cinq. La draft se joue sans banc.':'En mode coach, les joueuses gèrent le terrain. À toi les consignes et les changements.';
   $('kick').textContent=NET.on?"Coup d’envoi":"Jouer";
   $('filmToggle').checked=cfg.replays&&!RM;$('filmToggle').parentElement.hidden=RM;
@@ -165,6 +167,19 @@ function start(asCoach=false){if(NET.role==='guest'||NET.gone||running)return;cl
 function toSquad(){AUTO=false;if(CUP)return cupReturn();clearPitchInput();if(NET.room)netLeave();running=false;hideHome();updateMatchAudio();
   homeView='team';$('squad').dataset.view=homeView;$('squadTitle').textContent=modeNames[cfg.mode];$('squadNote').hidden=false;if(S)S.paused=false;['end','pause','mercy','intro'].forEach(i=>$(i).hidden=true);$('stadium').hidden=true;window.scrollTo(0,0);$('squad').hidden=false;renderSquad();renderGrid();recTxt()}
 $('play').addEventListener('click',()=>{ac();showIntro('draft')});$('playClub').addEventListener('click',()=>{ac();showIntro('club')});$('kick').addEventListener('click',start);
+$('asSolo').addEventListener('click',()=>{
+  if(NET.on||CUP||$('intro').hidden)return;
+  const box=$('soloPick'),open=box.hidden;box.hidden=!open;$('asSolo').setAttribute('aria-expanded',String(open));
+  if(!open)return;
+  const list=$('soloList');list.textContent='';
+  MINE.forEach((id,i)=>{if(!i||DB[id].gk)return;
+    const b=document.createElement('button');b.type='button';b.dataset.slot=i;
+    b.innerHTML=`<b>${esc(DB[id].n)}</b><small>${ROLES[i]}</small>`;
+    b.setAttribute('aria-pressed',String(cfg.soloSlot===i));
+    b.addEventListener('click',()=>{cfg.soloSlot=i;save();SOLO_PICK=i;start()});
+    list.append(b)});
+  (list.querySelector('[aria-pressed=true]')||list.firstChild)?.focus();
+});
 $('asCoach').addEventListener('click',()=>{if(!NET.on&&!CUP&&!$('intro').hidden){start(true);goFull()}});
 $('again').addEventListener('click',()=>{if(cupOn())return;if(NET.role==='guest')return;showIntro()});$('toSquad').addEventListener('click',toSquad);
 $('resume').addEventListener('click',()=>closeBench());

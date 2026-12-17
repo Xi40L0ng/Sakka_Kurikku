@@ -41,6 +41,7 @@ function aiPace(p){
 }
 function aiOwner(p,dt){
   const gx=p.team?0:W,dir=p.team?-1:1,club=attackIdentity(p.team),plan=STYLES[club];p.hold+=dt;
+  if(soloServe(p))return;
   if(gkp(p)){move(p,0,0,0,dt);if(p.hold>.7){const m=best(p,club==='ganbare'||p.tr==='relance'&&club!=='gourmandes');if(m)pass(p,m);else kick(p,W/2,p.y+(Math.random()-.5)*300,720,.1)}return}
   p.th-=dt;
   if(p.th<=0){p.th=plan.delay*(p.team?diff.think:.22)*(.7+Math.random()*.6);

@@ -200,6 +200,7 @@ function humanStep(dt,realDt){if(isManaging())return;const b=S.ball;
     if (!busy(h)) {
       if (b.owner===h) (kind==='lob'?doLob:doPass)(h,false);
       else if (!b.owner && dist(h,b)<170) S.buf={kind,id:h.id,t:touchWindow(h)};
+      else if (S.solo) soloCall(h,false);
       else switchNext();
     }
   }

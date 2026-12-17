@@ -72,7 +72,7 @@ function updateSet(dt){
     else{withGuest(freeKick);if(S.sp)defend()}
     return
   }
-  if(sp.team===0&&!AUTO)return freeKick();
+  if(sp.team===0&&!AUTO&&(!S.solo||tk===hum()))return freeKick();
   defend();
   if(sp.t>1.3){
     const x=goalX(sp.team),dg=Math.hypot(x-tk.x,H/2-tk.y);

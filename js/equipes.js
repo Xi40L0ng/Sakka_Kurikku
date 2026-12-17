@@ -194,6 +194,8 @@ function coachSummary(){
 }
 
 
+// Réglage « une seule joueuse » (Match rapide) : emplacement choisi avant le coup d'envoi, ou null.
+let SOLO_PICK=null;
 function newMatch(manage=false){
   AUTO=manage===true&&!NET.on&&!CUP;
   const mine=NET.on?NET.mine:(MINE||lineup(cfg.sq)),P=[];mine.forEach((id,i)=>P.push(mk(0,i,id)));OPP.forEach((id,i)=>P.push(mk(1,i,id)));
@@ -209,6 +211,10 @@ function newMatch(manage=false){
 
     S.mercyAsked=true;
   }
+  // Une seule joueuse : tu ne contrôles qu'elle, l'IA joue les quatre autres.
+  S.solo=!AUTO&&!NET.on&&SOLO_PICK!=null&&P[SOLO_PICK]&&!gkp(P[SOLO_PICK])?{slot:SOLO_PICK,call:0,deep:false}:null;
+  if(S.solo)for(const p of P)if(p.team===0)p.human=p===P[S.solo.slot];
+  $('bSwitch').textContent=$('tSw').textContent=S.solo?'Appel':'Changer';
   if(isDraftMatch())beginDraft(mine);else endDraft();
   initRotation();managerHud();paintTac();Centre.prepare();kickoff(cupOn()&&NET.role==='guest'?1:0);if(!NET.on&&typeof LAST_MODE!=='undefined'&&LAST_MODE==='run'&&cfg.run){runApplyMatch();S.mercyAsked=true}hud();
 }
@@ -223,8 +229,8 @@ function kickoff(t){
   setCtrl(S.P.find(p=>p.team===0&&p.role==='fwd'));mouse.x=W/2+(t?-60:60);mouse.y=H/2;
   if(S.side1){S.side1.buf=null;S.side1.lastPass=null;const f=S.P.find(p=>p.team===1&&p.role==='fwd');for(const q of S.P)if(q.team===1)q.human=q===f;const g=NET.gin;g.mouse.x=W/2+(t?60:-60);g.mouse.y=H/2;g.mouse.down=false;g.charge=0}
 }
-const hum=()=>S.P.find(p=>p.human&&p.team===0);
-function setCtrl(p){if(isManaging())return;if(!p.human)S.buf=null;for(const q of S.P)if(q.team===0)q.human=q===p}
+const hum=()=>S.solo?S.P[S.solo.slot]:S.P.find(p=>p.human&&p.team===0);
+function setCtrl(p){if(isManaging())return;if(S.solo)p=S.P[S.solo.slot];if(!p.human)S.buf=null;for(const q of S.P)if(q.team===0)q.human=q===p}
 function nearestField(target,exclude=null){
   let player=null,best=Infinity;
   for(const p of S.P){
@@ -234,7 +240,9 @@ function nearestField(target,exclude=null){
   }
   return player;
 }
-function autoSwitch(dt){if(AUTO)return;S.swT-=dt;const b=S.ball,h=hum();
+function autoSwitch(dt){if(AUTO)return;
+  if(S.solo){const me=S.P[S.solo.slot];if(!me.human)setCtrl(me);S.solo.call=Math.max(0,S.solo.call-dt);return}
+  S.swT-=dt;const b=S.ball,h=hum();
   if(b.owner&&b.owner.team===0){if(b.owner!==h)setCtrl(b.owner);return}
   if(S.swT>0)return;
   const target=receptionPoint(b)||b;
@@ -247,6 +255,7 @@ function switchNext(){
 function manualSwitch(){if(isManaging())return;
   if(NET.role==='guest'){if(running)NET.seq.sw++;return}
   if(!running||S.paused||S.state!=='play'||S.freeze>0)return;
+  if(S.solo)return soloCall(hum(),true);
   const current=hum();
   if(S.ball.owner===current)return;
   const field=S.P.filter(p=>p.team===0&&!gkp(p)&&(!busy(p)||p===current));
@@ -256,6 +265,19 @@ function manualSwitch(){if(isManaging())return;
   setCtrl(next);
   S.swT=2.2;
   say(next.n,next.x,next.y-45,'#a7ecff');
+}
+// Appel du ballon en mode une seule joueuse : la coéquipière qui a le ballon te le donne dès que la ligne est libre.
+function soloCall(h,deep){
+  if(!S.solo||!h||busy(h))return;
+  S.solo.call=1.4;S.solo.deep=deep;
+  say(deep?'En profondeur !':'Passe !',h.x,h.y-45,'#ffe27a');
+}
+function soloServe(p){
+  const me=hum();if(!S.solo||p.team!==0||S.solo.call<=0||p.hold<.12||!me||me===p||busy(me))return false;
+  const ahead={x:clamp(me.x+150,PR,W-PR),y:clamp(me.y,PR,H-PR)};
+  if(S.solo.deep&&!gkp(p)&&lane(p,ahead)){throughBall(p,me,ahead.x,ahead.y);S.solo.call=0;return true}
+  if(lane(p,me)){pass(p,me);S.solo.call=0;return true}
+  return false;
 }
 const inBox=p=>(p.team?p.x>W-BOX:p.x<BOX)&&Math.abs(p.y-H/2)<BOXH/2;
 

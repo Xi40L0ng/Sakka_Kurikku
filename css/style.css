@@ -490,8 +490,8 @@ html:not(.tm) .hud{order:-1;border-radius:15px 15px 0 0;padding:8px 11px;gap:8px
 .hud .sc{display:flex;align-items:center;gap:8px;padding:0;border:none;background:transparent}
 .hud .sc .row{gap:7px}.hud .sc .row:last-child{flex-direction:row-reverse}
 .hud .row em{font-size:13px;font-weight:700}
-.hud .row b{font:900 20px/1 Inter,sans-serif;margin:0;background:#f2f7ff;color:#0c1a34;padding:7px 9px;border-radius:6px;min-width:32px;text-align:center}
-.hud .clock{font:900 15px/1 Inter,sans-serif;background:transparent;color:var(--sun);padding:0 1px}
+.hud .row b{font:900 20px/1 Inter,sans-serif;font-variant-numeric:tabular-nums;margin:0;background:#f2f7ff;color:#0c1a34;padding:7px 9px;border-radius:6px;min-width:32px;text-align:center}
+.hud .clock{font:900 15px/1 Inter,sans-serif;font-variant-numeric:tabular-nums;background:transparent;color:var(--sun);padding:0 1px;min-width:5.2ch;text-align:center;white-space:nowrap}
 .hud .ctl{gap:6px}
 .hud .ctl button,.hud .tac,.hud .ctl #hQ{background:#1b3355;border:1px solid #395478;color:#edf6ff;font-size:13px;padding:0 11px;min-width:37px;min-height:37px;border-radius:9px;font-weight:700}
 .hud .tac{gap:7px}.hud .tac svg{width:28px}
@@ -1832,3 +1832,16 @@ html.tm.pkLive #stadium:not(.managed) .hud :is(.sc,#hB,#tac){display:none}
 @keyframes bootRoll{to{transform:rotate(360deg)}}
 @keyframes bootEq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
 @media (prefers-reduced-motion:reduce){.boot-ball,.boot-meter i{animation:none}#bootBar{transition:none}}
+
+/* Une seule joueuse */
+#intro .skActions #asSolo{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:#a6f6ec;color:#0e2449;border:1px solid #d9fffa;box-shadow:0 3px 0 #4fb3a7}
+#intro .skActions #asSolo:hover{filter:brightness(1.07)}
+#asSolo svg{width:22px;height:22px}
+#asSolo[hidden],#soloPick[hidden]{display:none!important}
+#soloPick{margin:12px auto 0;max-width:520px}
+#soloPick p{font-size:12px;color:#c5d6f1;margin:0 0 8px;line-height:1.35}
+#soloList{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#soloList button{display:grid;gap:2px;min-width:112px;padding:8px 12px;border-radius:10px;border:1px solid #395478;background:#1b3355;color:#edf6ff;cursor:pointer;text-align:center}
+#soloList button b{font-size:14px}#soloList button small{font-size:11px;color:#a9c5e8}
+#soloList button:hover,#soloList button[aria-pressed=true]{border-color:#a6f6ec;background:#21466c}
+#soloList button:focus-visible,#intro #asSolo:focus-visible{outline:2px solid white;outline-offset:3px}
