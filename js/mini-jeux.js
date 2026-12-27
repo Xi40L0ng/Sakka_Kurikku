@@ -518,10 +518,12 @@ function mgClose(){if(!MG)return;cancelAnimationFrame(MG.frame);const m=MG,money
 // Sakkā Kurikku • Saison universitaire. Un identifiant de club par campus.
 // Les clés historiques des clubs sont conservées pour les sauvegardes.
 const CAMPUS={
+ ...UNI_CAMPUS,
  ganbare:{uni:'Université de Shionagi',ground:'Stade des Embruns',place:'Île de Shionagi',light:'Soleil couchant',mark:'GANBARE',turf:['#adc359','#507738'],border:'#b75955',trim:'#ffe6ad',dark:'#392d4f',stands:['#fff6dc','#f99f48','#222e42'],cut:'lines'},
  shimokita:{uni:'Université de Shimokita',ground:'Parc des Lanternes',place:'Tokyo',light:'Crépuscule',mark:'SHIMOKITA',turf:['#60bc89','#226659'],border:'#543f7b',trim:'#ffc870',dark:'#30264f',stands:['#ffd087','#b089ff','#fff2de'],cut:'checks'},
  gourmandes:{uni:'Université de Hanamiyako',ground:'Jardin Sakura',place:'Kyoto',light:'Matin de printemps',mark:'HANAMIYAKO',turf:['#9fcb60','#478c59'],border:'#b85480',trim:'#ffe0eb',dark:'#762c4e',stands:['#ff92bd','#fff1d6','#f35688'],cut:'rings'},
- orages:{uni:'Université de Seiran',ground:'Dôme du Tonnerre',place:'Yokohama',light:'Sous les projecteurs',mark:'SEIRAN',turf:['#40ad8e','#16547a'],border:'#2655a9',trim:'#79eaff',dark:'#0e2956',stands:['#5090ff','#99efff','#f4f9ff'],cut:'diamonds'}
+ orages:{uni:'Université de Seiran',ground:'Dôme du Tonnerre',place:'Yokohama',light:'Sous les projecteurs',mark:'SEIRAN',turf:['#40ad8e','#16547a'],border:'#2655a9',trim:'#79eaff',dark:'#0e2956',stands:['#5090ff','#99efff','#f4f9ff'],cut:'diamonds'},
+ takamine:{uni:'Université agricole de Takamine',ground:'Stade des Cimes',place:'Alpes japonaises',light:'Altitude · 1 680 m',mark:'TAKAMINE',turf:['#87be67','#247353'],border:'#795539',trim:'#ffdb78',dark:'#073e36',stands:['#ffce5c','#fff0cb','#1ca078'],cut:'peaks'}
 };
 const grounds=Object.keys(CAMPUS),isGround=id=>grounds.includes(id);
 for(const c of CLUBS)Object.assign(c,CAMPUS[c.id]);

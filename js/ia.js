@@ -9,9 +9,11 @@ function stamina(p,sprinting,dt){
  const minutes=dt/Math.max(1,matchRules.length);
  const load=gkp(p)?.22:.58+.52*effort+(sprinting?1.38:0);
  const defensiveLoad=isManaging()&&!p.team&&!gkp(p)&&S.ball.owner?.team===1?(S.manager.press==='hunt'?1.7:S.manager.press==='wait'?.72:1):1;
- const loss=minutes*(.64-.42*r)*load*defensiveLoad*(p.tr==='moteur'?.80:1);
+ // Altitude uniquement face au club résident. Sur terrain neutre, même règle pour les deux camps.
+ const visiting=pitchId==='takamine'&&!gkp(p)&&teamPlan(p.team)!=='takamine'&&teamPlan(1-p.team)==='takamine';
+ const loss=minutes*(visiting?1.22:1)*(.64-.42*r)*load*defensiveLoad*(p.tr==='moteur'?.80:1);
  p.cap=Math.max(Math.min(.34,limitOf(p)),limitOf(p)-loss);
- const rate=sprinting?-(.69-endurance*.043)*(p.tr==='moteur'?.48:1):.075+endurance*.017;
+ const rate=sprinting?-(.69-endurance*.043)*(visiting?1.15:1)*(p.tr==='moteur'?.48:1):.075+endurance*.017;
  p.stam=clamp(p.stam+rate*dt,0,p.cap);
 }
 
@@ -48,6 +50,18 @@ function aiOwner(p,dt){
     const dg=Math.hypot(gx-p.x,H/2-p.y),pr=nearOpp(p),rg=(isManaging()?.48+.52*STYLES[teamPlan(p.team)].shoot:plan.shoot)*(p.tr==='canon'?370:isManaging()?277:250)*(p.team?diff.shotRange:1);
     if(dg<rg&&Math.random()<.5+(rg-dg)/450){const ty=H/2+(Math.random()<.5?-1:1)*Math.random()*(GH/2-20);
       launchShot(p,gx,ty,(820+Math.random()*130)*fp(p),(p.team?diff.err:.22)*fa(p)*(p.tr==='canon'&&dg>190?.5:1),null,.75,false);return}
+    if(club==='takamine'&&dg>105&&p.hold>.12){
+      const pivot=S.P.find(q=>q.team===p.team&&q!==p&&!busy(q)&&q.tr==='pivot');
+      if(pivot){
+        const ahead=(pivot.x-p.x)*dir,gap=dist(p,pivot);
+        const cross=Math.abs(p.y-H/2)>90&&Math.abs(gx-pivot.x)<215&&ahead>-65;
+        if(gap>100&&gap<490&&(cross||ahead>152)&&Math.random()<(cross?.86:.54)){
+          const x=clamp(pivot.x+dir*Math.min(55,Math.max(0,ahead)*.22),61,W-61);
+          lob(p,x,pivot.y+(H/2-pivot.y)*.32,true);
+          return;
+        }
+      }
+    }
     const pl=S.plan[p.team].att;
     if(pl&&(!isManaging()||p.hold>.14||pr<57)&&Math.random()<plan.through){for(const q of S.P){const a=pl[q.id];if(q.team===p.team&&a&&a.k==='profondeur'&&(a.x-p.x)*dir>60&&(!isManaging()||dist(q,a)<173&&dist(p,a)<495)&&lane(p,a)){throughBall(p,q,a.x+dir*10,a.y);return}}}
     if (dg < 340 && Math.abs(p.y - H/2) > 102 && Math.random() < .4) {
@@ -79,6 +93,10 @@ function aiOff(p,dt,ch){
     if(!b.owner&&b.vx*dir<-200){const t=(gl-b.x)/b.vx;if(t>0&&t<1.2)ty+=(clamp(b.y+b.vy*t,GT-8,GB+8)-ty)*anticipation}
     else if(!b.owner&&db<rc&&Math.abs(b.y-H/2)<140&&Math.hypot(b.vx,b.vy)<400){tx=b.x;ty=b.y}
     return steer(p,tx,ty,sp*1.05,dt)}
+  if(!b.owner&&aerialSkill(p)&&b.last!==p&&canHead(b)){
+    const drop=receptionPoint(b);
+    if(drop&&dist(p,drop)<48+drop.time*sp*1.12)return steer(p,drop.x,drop.y,sp*1.06,dt);
+  }
   if(isManaging()&&!b.owner&&b.passTo===p&&!b.deflected){
     const t=clamp(((p.x-b.x)*b.vx+(p.y-b.y)*b.vy)/(b.vx*b.vx+b.vy*b.vy||1),.01,.36);
     return steer(p,clamp(b.x+b.vx*t,PR,W-PR),clamp(b.y+b.vy*t,PR,H-PR),sp*1.03,dt)
@@ -183,10 +201,19 @@ function pickup(){const b=S.ball;if(b.owner||S.state!=='play'||b.deflected&&b.vz
 function rollBall(b,dt){
   const speed=Math.hypot(b.vx,b.vy);
   if(speed===0)return;
-  const wet=S?.sky==='rain'?.86:1,drag=BALL.rollDrag*wet, offset=BALL.rollFriction*wet/drag;
+  // Le terme constant immobilise les passes qui s’enfoncent dans la neige.
+  // Le freinage ne commence qu’au retour au sol. Même loi pour les deux camps.
+  const k=S?.sky, snow=k==='snow', dome=k==='indoor';
+  // D’abord légère, la résistance augmente avec la neige accumulée.
+  // Une passe courte reste viable. Un nouveau contact repart à zéro.
+  if(snow&&b.snowTouch!==b.kid){b.snowTouch=b.kid;b.snowRun=0}
+  const packed=snow?clamp(((b.snowRun||0)-92)/122,0,1):0;
+  const scale=snow?1.12+.66*packed:dome?.85:k==='rain'?.86:1;
+  const drag=BALL.rollDrag*scale, offset=BALL.rollFriction*(snow?1.27+1.94*packed:scale)/drag;
   const time=Math.min(dt,Math.log1p(speed/offset)/drag);
   const loss=-Math.expm1(-drag*time);
   const distance=(speed+offset)*loss/drag-offset*time;
+  if(snow)b.snowRun=(b.snowRun||0)+distance;
   const nextSpeed=time<dt?0:Math.max(0,speed-(speed+offset)*loss);
   b.x+=b.vx*distance/speed;
   b.y+=b.vy*distance/speed;
@@ -312,10 +339,31 @@ function planAttack(t,dt){
     }else if(club==='orages'){
       A[sup.id]={x:o.x+dir*66,y:o.y+side*115,k:'relais',run:true};
       if(rest[1])A[rest[1].id]={x:o.x+dir*175,y:H/2-side*130,k:'profondeur',run:true};
+    }else if(club==='yukimori'){
+      A[sup.id]={x:o.x-dir*52,y:o.y+side*72,k:'soutien'};
+      if(rest[0])A[rest[0].id]={x:o.x+dir*148,y:o.y+side*55,k:'relais',run:true};
+      if(rest[1])A[rest[1].id]={x:o.x+dir*68,y:o.y-side*83,k:'relais'};
+    }else if(club==='minatoya'){
+      const wide=rest.find(q=>q.id==='mom')||rest[1]||sup;
+      const nine=mates.find(q=>q.id==='man'&&q!==wide)||rest.find(q=>q!==wide);
+      A[wide.id]={x:o.x+dir*185,y:H/2+side*158,k:'profondeur',run:true};
+      if(nine)A[nine.id]={x:lineX+dir*60,y:H/2-side*50,k:'profondeur',run:true};
+    }else if(club==='hagane'){
+      A[sup.id]={x:o.x-dir*28,y:o.y+side*96,k:'soutien'};
+      if(rest[0])A[rest[0].id]={x:o.x+dir*165,y:o.y+side*37,k:'profondeur',run:true};
+      if(rest[1])A[rest[1].id]={x:o.x+dir*90,y:o.y-side*94,k:'relais'};
     }else if(club==='shimokita'){
       A[sup.id]={x:o.x-dir*74,y:o.y+side*144,k:'soutien'};
       if(rest[1])A[rest[1].id]={x:o.x+dir*95,y:H/2-side*184,k:'écart'};
       if(rest[0])A[rest[0].id]={x:o.x+dir*(165+Math.sin(S.t*1.6)*55),y:H/2+side*151,k:'profondeur',run:true};
+    }
+  }
+  if(club==='takamine'){
+    const pivot=mates.find(q=>q.tr==='pivot');
+    if(pivot){
+      A[pivot.id]={x:clamp(o.x+dir*(wing&&final?128:254),74,W-74),y:H/2+side*(wing?30:48),k:'pivot',run:true};
+      const wide=mates.find(q=>q!==pivot&&q.role==='mid');
+      if(wide&&!wing)A[wide.id]={x:o.x+dir*94,y:H/2+side*167,k:'écart',run:true};
     }
   }
   for(const a of Object.values(A)){a.x=clamp(a.x+tilt*.46,30,W-30);a.y=clamp(a.y,36,H-36)}
@@ -349,6 +397,21 @@ function planDefense(t,dt){
       A[p.id]={x:own+dir*Math.min(dep*.76,(p.role==='def'?134:p.role==='fwd'?355:217)),
         y:H/2+(p.hy-H/2)*.52+(o.y-H/2)*.3,k:'bloc'};
     }
+  }else if(club==='hagane'&&cover&&(!cover.human||AUTO)){
+    const options=S.P.filter(q=>q.team===o.team&&q!==o&&!gkp(q)&&!busy(q));
+    const outlet=options.sort((a,b)=>dist(a,o)-dist(b,o))[0];
+    if(outlet)A[cover.id]={x:o.x*.59+outlet.x*.41,y:o.y*.59+outlet.y*.41,k:'pression'};
+    bl.left=.17;
+  }else if(club==='yukimori'){
+    for(const a of Object.values(A))if(!a.press){a.y=.48*a.y+.27*o.y+.25*H/2;a.x-=dir*13}
+  }else if(club==='minatoya'&&dep>250){
+    const runner=field.find(q=>q.role==='fwd'&&q!==presser&&q!==cover&&(!q.human||AUTO));
+    if(runner)A[runner.id]={x:own+dir*W*.55,y:H/2+(o.y<H/2?84:-84),k:'contre'};
+  }else if(club==='takamine'&&cover&&(!cover.human||AUTO)){
+    // Première joueuse sur le ballon, la deuxième ferme la sortie vers l’axe.
+    A[cover.id]={x:o.x-dir*49,y:o.y+(o.y<H/2?42:-42),k:'pression'};
+    const pivot=field.find(p=>aerialSkill(p)&&p!==presser&&p!==cover&&(!p.human||AUTO));
+    if(pivot&&dep<270&&Math.abs(o.y-H/2)>86)A[pivot.id]={x:own+dir*98,y:H/2+(o.y-H/2)*.12,k:'couverture'};
   }else if(club==='orages'&&cover&&dep>250&&(!cover.human||AUTO)){
     A[cover.id]={x:o.x-dir*38,y:o.y+(o.y<H/2?37:-37),k:'pression'};
   }

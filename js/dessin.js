@@ -193,7 +193,8 @@ function shionagiStadium(g,small){
    // Écussons à l'entrée de la tribune. Préserver le ratio du blason Ganbare.
    g.save();g.translate(-75.5,H*.5);g.scale(-1,1);
    box(-18,-18,36,36,4,'#1b142a');box(-17,-17,34,34,3,'#ecb059');box(-15.9,-15.9,31.8,31.8,3,'#231c30');
-   if(badgeGU.naturalWidth){
+   // Une vignette exportée depuis file:// ne peut pas contenir d’image externe.
+   if(badgeGU.naturalWidth&&!(small&&location.protocol==='file:')){
     const sc=28/Math.max(badgeGU.naturalWidth,badgeGU.naturalHeight);
     const w=sc*badgeGU.naturalWidth,h=sc*badgeGU.naturalHeight;
     g.drawImage(badgeGU,-w/2,-h/2,w,h)
@@ -352,8 +353,38 @@ function paintGround(g,id,small){
   }
   rect(-52,-PY,4,H+2*PY,'#e5e9f8');rect(-49,-PY,4,H+2*PY,'#10173577');
   rect(-47,-PY,36,H+2*PY,grad(-47,0,-9,0,'#00000060','#00000000'));
-  if(id==='shimokita'){
+  if(id==='takamine'){
+   // Petits sapins et fanions en bois le long des deux lignes de but.
+   for(let y=1;y<H+20;y+=32){
+    g.save();g.translate(-31+r()*5,y);if(t)g.rotate(pi);g.translate(31,-y);
+    const x=-31;
+    dot(x+3,y+3,11,'#172a2373');
+    rect(x-1,y,3,11,'#d59b52');
+    for(let i=2;i>=0;i--){
+     const top=y-14+i*5,w=6+i*2;
+     g.beginPath();g.moveTo(x,top);g.lineTo(x+w,top+12);g.lineTo(x-w,top+12);g.closePath();
+     g.fillStyle=['#86bc68','#2e9263','#164d3f'][i];g.fill();
+     line(x,top,x-w,top+12,'#ffec9944',1.7)
+    }
+    g.restore()
+   }
+  }else if(id==='shimokita'){
    for(let y=5;y<H;y+=28){glow(-34,y,17,'#ffb93478');rect(-37,y-7,6,14,'#291737');dot(-34,y,5.6,'#ed7952');rect(-38,y-3,8,6,'#ffb456');line(-38,y,-30,y,'#b94657')}
+  }else if(id==='yukimori'){
+   for(let y=4;y<H+20;y+=32){
+    const x=-32;dot(x,y,11,'#1c5084');
+    for(let i=0;i<6;i++){const a=i*pi/3;line(x,y,x+8*Math.cos(a),y+8*Math.sin(a),'#e5faff',2)}
+    dot(x,y,2.4,'#ff9945')
+   }
+  }else if(id==='minatoya'){
+   for(let y=4;y<H+20;y+=34){
+    const x=-32;dot(x,y,11,'#a52c22');dot(x,y,8,'#ffce42');dot(x,y+2,4.2,'#b52522');
+    for(let i=-1;i<2;i++)dot(x+i*4.4,y-4+Math.abs(i)*1.5,1.8,'#b52522')
+   }
+  }else if(id==='hagane'){
+   for(let y=-16;y<H+30;y+=24){
+    rect(-40,y,16,19,'#101f38');line(-38,y+3,-26,y+3,'#40e6f4',2);line(-38,y+9,-26,y+9,'#94feff',2);glow(-32,y+4,18,'#0cffff55')
+   }
   }else if(id==='orages'){
    for(let y=-20;y<H+30;y+=24){line(-45,y,-32,y+9,v.trim,3);line(-32,y+9,-20,y,v.trim,3)}
   }else{
@@ -380,7 +411,28 @@ function paintGround(g,id,small){
 
  g.save();g.beginPath();g.rect(0,0,W,H);g.clip();
  rect(0,0,W,H,grad(0,0,W*.35,H,v.turf[0],v.turf[1]));
- if(v.cut==='rings'){
+ if(v.cut==='mecha'){
+  for(let i=0;i<19;i++)for(let j=0;j<12;j++){
+   const x=i*54,y=j*62+(i%2)*31;
+   g.beginPath();for(let n=0;n<6;n++)g.lineTo(x+36*Math.cos(n*pi/3),y+36*Math.sin(n*pi/3));
+   g.closePath();g.strokeStyle='#8effff12';g.lineWidth=1;g.stroke()
+  }
+  for(let i=0;i<W;i+=150)rect(i,0,75,H,'#a8feff0f');
+ }else if(v.cut==='snow'){
+  for(let i=-H;i<W;i+=110)line(i,0,i+H*.72,H,'#d7f4ff13',45);
+  for(let i=0;i<370;i++)dot(r()*W,r()*H,.5+2*r(),'#edfaff35');
+  glow(W*.25,-90,590,'#c8f1ff33')
+ }else if(v.cut==='coins'){
+  for(let x=0;x<W;x+=144)rect(x,0,72,H,'#fff99118');
+  for(const x of [0,W])for(let n=1;n<9;n++){g.beginPath();g.arc(x,cy,n*62,0,pi*2);g.strokeStyle='#fffab611';g.lineWidth=23;g.stroke()}
+ }else if(v.cut==='peaks'){
+  // Chevrons de tonte en miroir. Les lignes de jeu restent dégagées.
+  for(let y=-118;y<H+80;y+=112){
+    g.beginPath();g.moveTo(0,y+77);g.lineTo(mid,y);g.lineTo(W,y+77);
+    g.strokeStyle='#ecffbf17';g.lineWidth=54;g.stroke()
+  }
+  glow(mid,-85,525,'#fff09a36');
+ }else if(v.cut==='rings'){
   for(let k=13;k>=1;k--){g.beginPath();g.arc(mid,cy,k*40,0,pi*2);g.lineWidth=39.9;g.strokeStyle=k%2?'#ffffdd12':'#004e430b';g.stroke()}
  }else if(v.cut==='diamonds'){
   g.save();g.translate(mid,cy);g.rotate(pi/4);
@@ -554,6 +606,13 @@ function drawExtraHead(g,p,view,mood,size,pixels){
 // Les repères sont dans l'espace des mini-faces (160 × 160). Deux yeux, bouche,
 // bas du menton, axe de la tête, reflets des cheveux, sens du portrait d'origine.
 const chibiRig={
+  ...Object.fromEntries(UNI_ROSTER.map(id=>[id,[...UNI_RIG[id],DB[id].hc,1]])),
+  roc:[99,91,130,89,121,107,123,101,'#73423f',1],
+  sak:[51,93,82,85,65,103,119,76,'#33514a',-1],
+  yui:[80,88,117,86,104,102,119,90,'#e5793f',1],
+  nat:[59,94,93,81,81,106,126,79,'#286086',-1],
+  tom:[82,92,115,82,109,102,122,89,'#dfac72',1],
+  fum:[100,85,132,81,122,99,121,103,'#bba6c9',1],
   mik:[83,98,119,102,101,118,131,89,'#ef89a8',1],
   yun:[87,105,124,107,106,122,135,92,'#edb573',1],
   lil:[51,100,94,92,75,114,131,82,'#bc8ad7',-1],
@@ -642,11 +701,12 @@ function chibiLayers(id){
   const layers={base,locks};chibiParts.set(id,layers);return layers
 }
 function chibiExpression(g,id,view,mood,look=null){
-  if(mood==='joy')return;
+  // Les six portraits de la série de Takamine ont déjà une expression de jeu.
+  if(mood==='joy'||(mood==='play'&&!look&&CLUB.takamine.ids.includes(id)))return;
   const [lx,ly,rx,ry,mx,my,chin,axis,hair,facing]=look?.rig||chibiRig[id],p=look||DB[id];
   const [path,oval]=chibiInk(g),tilt=Math.atan2(ry-ly,rx-lx);
-  const skin=look?.sk||({rin:'#ee9d77',tin:'#f39c79',fif:'#f9ae83',nao:'#db8063',lou:'#f6ae86',oce:'#f7b28d',pau:'#fbc1a5'})[id]||'#ffddce';
-  const shadow=({rin:'#c56552',tin:'#e06e57',nao:'#b74f4d',fif:'#e27959',lou:'#e47c5d',oce:'#e17e60',pau:'#e89479'})[id]||'#f09a91';
+  const skin=look?.sk||(UNI_ROSTER.includes(id)&&(({sno:'#f7bb99',eri:'#fcd3be',aya:'#f8b99a',sum:'#f8a77c',ior:'#fcb797',jun:'#e99276',fay:'#d98165',ran:'#f49c7d',fuk:'#ffc0a1'})[id]||p.sk))||({roc:'#e8a076',nat:'#ea9b7d',rin:'#ee9d77',tin:'#f39c79',fif:'#f9ae83',nao:'#db8063',lou:'#f6ae86',oce:'#f7b28d',pau:'#fbc1a5'})[id]||'#ffddce';
+  const shadow=({roc:'#b85b40',nat:'#be5b48',rin:'#c56552',tin:'#e06e57',nao:'#b74f4d',fif:'#e27959',lou:'#e47c5d',oce:'#e17e60',pau:'#e89479'})[id]||'#f09a91';
   const sad=mood==='sad'||mood==='shock',hurt=mood==='hurt',strike=mood==='shot',ready=mood==='focus',blink=mood==='blink',side=view==='side';
   const ink='#341e35',dark=shade(p.ey,-.64);
   // Fond de teint en dégradé, à l'intérieur des joues et des franges.
@@ -656,7 +716,8 @@ function chibiExpression(g,id,view,mood,look=null){
     oval(0,0,1,1,b);g.restore()
   }
   blush(mx,my-1,15,Math.min(13.5,chin-my+1),skin,.83);
-  for(const [x,y] of [[lx,ly],[rx,ry]])blush(x,y+1,16,8,skin,.84);
+  const mountain=!look&&(CLUB.takamine.ids.includes(id)||UNI_ROSTER.includes(id));
+  for(const [x,y] of [[lx,ly],[rx,ry]])blush(x,y+1,mountain?17.5:16,mountain?10.3:8,skin,.84);
   // En trois quarts, l'œil éloigné se resserre et les pupilles suivent la course.
   for(const [x,y,dir] of [[lx,ly,-1],[rx,ry,1]]){
     const far=dir===facing, shift=side?1.9:-1.6;
@@ -707,7 +768,7 @@ function chibiExpression(g,id,view,mood,look=null){
 function chibiBack(g,id){
   const rig=chibiRig[id],p=DB[id],hair=rig[8],x=rig[7],chin=rig[6];
   const [path,oval]=chibiInk(g),ink=shade(hair,-.61),low=shade(hair,-.27),hi=shade(hair,.34);
-  const loose=['long','bob','wavy'].includes(p.hs),band=['kae','mae','lou','oce'].includes(id);
+  const loose=['long','bob','wavy'].includes(p.hs),band=['kae','mae','lou','oce','nat'].includes(id);
   // Les mèches latérales proviennent de la même coiffure. Les volumes de la nuque
   // sont tracés par-dessus le visage, en gardant les contours de la mini-face.
   g.save();g.translate(x,chin);g.scale(1,(chin-20)/110);
@@ -748,7 +809,7 @@ function chibiBack(g,id){
     }
   }
   if(band){
-    const c=({kae:'#bc3642',mae:'#f8effd',lou:'#ffd466',oce:'#ffda7c'})[id];
+    const c=({nat:'#fff7de',kae:'#bc3642',mae:'#f8effd',lou:'#ffd466',oce:'#ffda7c'})[id];
     path('M-54 -54 Q-28 -108 22 -99 Q49 -93 55 -64 Q23 -118 -54 -45 Z',c,ink,1.4)
   }
   if(pony){
@@ -1099,6 +1160,8 @@ function drawAirCue(h,b){
   const contact=strikeContact(h,assisted);
   const queued=S.buf?.kind==='shot'&&S.buf.id===h.id&&S.buf.air;
   const label=gkp(h)&&b.owner===h?`RELANCE · ${Math.max(0,KEEPER_LIMIT-h.hold).toFixed(1).replace('.',',')} S`:
+    aerialSkill(h)&&!b.owner&&canHead(b)&&assisted&&headAvailable(h,b)?
+      (queued?'TÊTE DURE · PRÊTE':defensiveHead(h,b)?'DÉGAGER · TIR':'TÊTE DURE · TIR'):
     queued?'REPRISE PRÉPARÉE':
     FINISH[contact]?FINISH[contact].toUpperCase()+' · TIR':
     assisted?'PLACEMENT ASSISTÉ':null;
@@ -1298,7 +1361,7 @@ function stepMatch(realDt){
   const scale=(S.state==='play'&&S.slowLeft>0&&!NET.on?.46:1)*(isManaging()&&S.state!=='goal'?S.manager.speed:1);
   S.slowLeft=Math.max(0,S.slowLeft-realDt);
   const steps=Math.ceil(realDt*scale*120);
-  for(let i=0;i<steps&&running&&!S.paused;i++)update(realDt*scale/steps,realDt/steps);
+  for(let i=0;i<steps&&running&&!S.paused;i++)update(realDt*scale/steps,realDt/steps)
   if(running&&!S.paused)updateChatter(realDt);
 }
 function loop(ts){const dt=Math.min(.033,(ts-last)/1000||0);last=ts;const tch=typeof touchLayout==='function';if(tch)touchLayout();if(S&&!$('stadium').hidden){if(tch&&TM)touchSync();if(NET.role==='guest'){if(running){guestStep(dt);if(running&&!S.paused)updateChatter(dt)}}else if(running&&!S.paused)stepMatch(dt);if(NET.role==='host')netHostTick();updateMatchAudio();clock();refreshBenchClock(ts);draw(ts)}else if(!$('home').hidden||!$('squad').hidden){updateMatchAudio()}requestAnimationFrame(loop)}

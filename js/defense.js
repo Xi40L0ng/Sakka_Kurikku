@@ -94,6 +94,9 @@ function drawSet(now){
 
 // ---------- compétences ----------
 const SKILLS={
+ ...UNI_SKILLS,
+ roc:{n:'Tête dure',d:'Priorité au duel aérien. Têtes 45 % plus puissantes, sans gain de précision. Dans son camp, renvoie les centres adverses loin devant.',on:'duelAir',eff:{header:.45},dur:.65,cd:.75},
+ yui:{n:'Dernier lacet',d:'À partir de la 70e minute, sa vitesse augmente de 12 %.',on:'climb',eff:{spd:.12}},
  mik:{n:"Pluie d'étoiles",d:'Après un geste en une touche : passes directes plus vives et fenêtre de une touche élargie pendant 6 s.',on:'touch',eff:{win:.25,pass:.15},dur:6,cd:14},
  yun:{n:'Tonnerre final',d:'Dans le dernier quart du match : frappes 12 % plus puissantes.',on:'late',eff:{pow:.12}},
  lil:{n:'Partition parfaite',d:"Quand le combo atteint x3 : toute l'équipe court 8 % plus vite pendant 6 s.",on:'combo3',eff:{teamSpd:.08},dur:6,cd:20},
@@ -110,7 +113,7 @@ const SKILLS={
  oce:{n:'Mur de filet',d:'Quand une adversaire tire depuis la surface : chances d\'arrêt +15 % sur ce tir.',on:'boxShot',eff:{save:.15},dur:1.6,cd:12},
  rei:{n:'Contre éclair',d:"Quand elle capte le ballon : toute l'équipe +10 % de vitesse pendant 4 s.",on:'catch',eff:{teamSpd:.1},dur:4,cd:15}
 };
-const STATE_SKILL={late:1,behind:1,lateOrBehind:1};
+const STATE_SKILL={climb:1,late:1,behind:1,lateOrBehind:1};
 function eff(p,k){
   if(!p||!p.skl||!S)return 0;
   const s=SKILLS[p.id];let v=0;
@@ -133,10 +136,11 @@ function updateSkills(dt){
     if(!s)continue;
     if(STATE_SKILL[s.on]){
       const behind=S.score[p.team]<S.score[1-p.team];
-      const on=s.on==='late'?late:s.on==='behind'?behind:late||behind;
+      const on=s.on==='climb'?S.t<=matchRules.length*20/90:s.on==='late'?late:s.on==='behind'?behind:late||behind;
       if(on&&sk.left<=0){sk.left=999;announce(p,s)}else if(!on&&sk.left>0)sk.left=0;
       continue}
     const o=b.owner;
+    if(s.on==='rebound'&&!o&&b.deflected&&dist(b,p)<97&&b.z<85)trig(p,'rebound');
     if(s.on==='defend'&&o&&o.team!==p.team&&(p.team?o.x>W/2:o.x<W/2)&&dist(o,p)<120)trig(p,'defend');
     if(s.on==='inBox'&&o===p&&inBox({team:1-p.team,x:p.x,y:p.y}))trig(p,'inBox');
     if(s.on==='pressed'&&o===p&&nearOpp(p)<34)trig(p,'pressed');

@@ -96,6 +96,10 @@ function staffAdvice(m,pct){
   ganbare:'Ganbare ferme l’axe et part en contre. Écarte le jeu avec une ailière et garde une joueuse en couverture.',
   orages:'Tenki presse à deux et frappe de loin. Un appel en profondeur peut libérer le milieu.',
   gourmandes:'Wagashi enchaîne les passes courtes. Essaie de couper les relais avant de partir en contre.',
+  yukimori:'Yukimori ferme le centre. Écarte le jeu et préfère les petits relais sur la neige.',
+  minatoya:'Attention aux rebonds près de Manami. Garde une défenseuse en couverture.',
+  hagane:'Le pressing des Mechas libère l’aile opposée. Renverse vite le jeu.',
+  takamine:'Takamine cherche Kana sur les centres. Presse dès le contrôle et garde le ballon au sol.',
   shimokita:'Shimokita cherche le duel sur les ailes. Resserre le bloc, puis joue vite dans le dos de leur défense.',
   draft:'Avec cinq joueuses et aucun changement, économise tes sprints. Garde le pressing intense pour les temps forts.'
  })[teamPlan(1)]||STYLES[teamPlan(1)].hint;
@@ -126,7 +130,7 @@ function renderDugout(){
  $('dugLabel').textContent=atStart?'À surveiller · '+TEAM[1].name:'Le mot du staff';
  $('dugAdvice').textContent=staffAdvice(m,pct);
  $('dugStats').innerHTML=atStart?'':[[pct==null?'—':pct+' %','Possession'],[l.shots.join(' – '),'Tirs'],[l.onT.join(' – '),'Cadrés']].map(([value,label])=>`<span><b>${value}</b>${label}</span>`).join('');
- $('dugHeight').textContent=({def:'Protège ta surface et laisse le milieu.',eq:({ganbare:'Bloc bas et compact.',orages:'Défense haute et agressive.',gourmandes:'Lignes proches pour conserver la balle.',shimokita:'Jeu libre sur toute la largeur.',draft:'Bloc équilibré entre attaque et défense.'})[teamPlan(0)],off:'Rapproche tes lignes du but adverse. Gare aux contres.'})[curTac()];
+ $('dugHeight').textContent=({def:'Protège ta surface et laisse le milieu.',eq:({ganbare:'Bloc bas et compact.',orages:'Défense haute et agressive.',gourmandes:'Lignes proches pour conserver la balle.',shimokita:'Jeu libre sur toute la largeur.',yukimori:'Bloc compact et appuis proches.',minatoya:'Repli et départs sur les ailes.',hagane:'Pression et fermeture des lignes de passe.',takamine:'Pressing continu et centres vers la pointe.',draft:'Bloc équilibré entre attaque et défense.'})[teamPlan(0)],off:'Rapproche tes lignes du but adverse. Gare aux contres.'})[curTac()];
  $('dugBuild').textContent=({short:'Crée des triangles autour de la porteuse.',club:'Laisse les joueuses construire selon leur style.',direct:'Cherche vite une course derrière la défense.'})[m.build];
  $('dugPress').textContent=({wait:'Reste en place et préserve l’endurance.',club:'Garde le pressing habituel de l’équipe.',hunt:'Presse à deux au prix de plus de fatigue.'})[m.press];
  for(const el of $('dugOrders').querySelectorAll('button')){
@@ -292,7 +296,8 @@ function kick(p, tx, ty, power, error, finish = null, lofted = false, shooting =
   b.owner = null;
   b.z = aerial ? b.z : 0;
   b.vz = aerial ? (finish === 'header' ? -115 : -65) : 0;
-  const speed = power * (lofted ? 1 : BALL.kickScale);
+  const surface=lofted||aerial||shooting?1:S.sky==='snow'?.92:S.sky==='indoor'?1.085:1;
+  const speed = power * (lofted ? 1 : BALL.kickScale) * surface;
   const momentum = lofted ? 0 : .075;
   b.vx = Math.cos(angle) * speed + p.vx * momentum;
   b.vy = Math.sin(angle) * speed + p.vy * momentum;
@@ -357,12 +362,12 @@ function lob(p, tx, ty, cross = false) {
 }
 
 function say(t,x,y,c){netEv('t',[String(t),x,y,c||'#fff'],1);const now=performance.now();S.tx=S.tx.filter(q=>now-q.b<1100);let yy=y;for(let i=0;i<4;i++){if(S.tx.some(q=>Math.abs(q.x-x)<80&&Math.abs(q.y-yy)<18&&now-q.b<800))yy-=20;else break}S.tx.push({t,x,y:yy,c:c||'#fff',b:now});if(S.tx.length>6)S.tx.shift()}
-function take(p){const b=S.ball;Centre.received(p,b);b.fromSet=null;const prev=b.last;if(prev&&prev.team===p.team&&prev!==p&&S.state==='play'){p.from=prev;p.fromT=S.t}else if(prev&&prev.team!==p.team)p.from=null;const longR=prev&&prev.team===p.team&&prev!==p&&dist(prev,p)>220;b.owner=p;b.last=p;if(longR)trig(p,'longRecv');if(gkp(p))trig(p,'catch');p.hold=0;p.th=0;b.fire=false;b.glow=null;b.finish=null;b.shotBy=null;b.passTo=null;b.deflected=false;if(p.team===0&&gkp(p))setCtrl(p);if(p.team===1&&S.combo){S.combo=0;S.fire=0}}
+function take(p){const b=S.ball;Centre.received(p,b);b.fromSet=null;const prev=b.last;if(prev&&prev.team===p.team&&prev!==p&&S.state==='play'){p.from=prev;p.fromT=S.t;if(!b.deflected&&!b.shotBy)trig(p,'link')}else if(prev&&prev.team!==p.team)p.from=null;const longR=prev&&prev.team===p.team&&prev!==p&&dist(prev,p)>220;b.owner=p;b.last=p;if(longR)trig(p,'longRecv');if(gkp(p))trig(p,'catch');p.hold=0;p.th=0;b.fire=false;b.glow=null;b.finish=null;b.shotBy=null;b.passTo=null;b.deflected=false;if(p.team===0&&gkp(p))setCtrl(p);if(p.team===1&&S.combo){S.combo=0;S.fire=0}}
 function lane(a,m){for(const q of S.P){if(q.team===a.team)continue;const vx=m.x-a.x,vy=m.y-a.y,L=vx*vx+vy*vy||1;const t=clamp(((q.x-a.x)*vx+(q.y-a.y)*vy)/L,0,1);if(Math.hypot(a.x+vx*t-q.x,a.y+vy*t-q.y)<24)return false}return true}
 function best(p,far){const dir=p.team?-1:1;let bm=null,bs=-1e9;
   for(const m of S.P){if(m.team!==p.team||m===p||gkp(m))continue;const d=dist(p,m);if(d<55||d>(far?700:510)||!lane(p,m))continue;
     let od=1e9;for(const q of S.P)if(q.team!==p.team)od=Math.min(od,dist(q,m));
-    const style=attackIdentity(p.team),short=style==='gourmandes',vertical=style==='ganbare'||style==='orages';
+    const style=attackIdentity(p.team),short=style==='gourmandes'||style==='yukimori'||style==='hagane',vertical=style==='ganbare'||style==='orages'||style==='minatoya';
     const s=(m.x-p.x)*dir*(far?1.4:vertical?1:short?.39:.7)+Math.min(od,160)-d*(short?.53:.12)+(m.human?70:0);if(s>bs){bs=s;bm=m}}
   return bm}
 function pass(p,m){

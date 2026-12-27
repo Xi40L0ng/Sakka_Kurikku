@@ -24,7 +24,7 @@ const Centre=(()=>{
  }
  function profileArt(id){
    const f=campusOf(id);
-   return `<div class="fullArt"><img src="${portraitData[id]}" alt="${esc(DB[id].n)}"><div><b>${TIER[DB[id].t].n}</b><span>${f?.uni||'Draft libre'}</span></div></div>`
+   return `<div class="fullArt"><img src="${portraitData[id]}" alt="${esc(DB[id].n)}"><div><b>${TIER[DB[id].t].n}</b><span>${f?.uni||'Joueuse libre'}</span></div></div>`
  }
  function shortcut(){
    if(!running||S.ended||S.shootout||box.open||!$('mercy').hidden||!$('netov').hidden)return;
@@ -217,27 +217,34 @@ const Centre=(()=>{
 
 // V4 · la simulation du ballon est identique pour les deux camps.
  const skies={
+  snow:['Neige','Les passes au sol ralentissent et les longs ballons s’arrêtent vite. Rapproche tes appuis ou passe en cloche.'],
+  indoor:['Dôme fermé','Le synthétique accélère les passes au sol. Aucune météo extérieure ne traverse la verrière.'],
   fair:['Temps clair','Trajectoires habituelles. La lumière dépend du stade.'],
   rain:['Pluie','La pelouse humide freine moins les passes au sol. Pense à anticiper les sorties.'],
   wind:['Vent de travers','Les lobs et les centres dévient vers le bas du terrain. Vise légèrement plus haut.'],
   night:['Nocturne','Projecteurs et halos en bord de touche. La physique reste inchangée.']
  };
- const venueNotes={ganbare:'La tribune de Shionagi bat le rythme face au couchant.',gourmandes:'Les pétales traversent la pelouse au rythme des chants de Kyoto.',shimokita:'Les lanternes du quartier s’allument au son des tribunes.',orages:'Les éclats bleus et les chants résonnent dans le dôme.'};
- const weather=id=>owns(skies,sk.weather[id])?sk.weather[id]:'fair';
- const forecast=id=>'Météo · '+skies[weather(id)][0];
+ const venueNotes={
+  yukimori:'Les anciennes fondeuses de Yukimori s’entraînent tout l’hiver sur ce terrain. Les flocons favorisent leur jeu court.',
+  minatoya:'La fac de commerce d’Osaka a la tribune la plus bruyante du championnat. Face à Wagashi Kyoto, c’est le derby du Kansai.',
+  hagane:'À Nagoya, Tomcook finance le dôme de l’institut. Sur cette pelouse rapide, les Mechas répètent leurs circuits de passes.',
+  takamine:'À 1 680 m, les visiteuses se fatiguent plus vite face à Takamine. Garde une remplaçante fraîche pour la fin du match.',ganbare:'La tribune de Shionagi bat le rythme face au couchant.',gourmandes:'Les pétales traversent la pelouse au rythme des chants de Kyoto.',shimokita:'Les lanternes du quartier s’allument au son des tribunes.',orages:'Les éclats bleus et les chants résonnent dans le dôme.'};
+ const allowedSky=(id,k)=>owns(skies,k)&&(id==='hagane'?k==='indoor':k!=='indoor');
+ const weather=id=>id==='hagane'?'indoor':allowedSky(id,sk.weather[id])?sk.weather[id]:id==='yukimori'?'snow':'fair';
+ const forecast=id=>'Météo · '+skies[weather(id)][0]+(id==='takamine'?' · Altitude':'');
  const gust=()=>44+14*Math.sin(S.t*.96);
  function venue(){
   const v=CAMPUS[pitchId],k=weather(pitchId);
   $('venueIntro').textContent=v.ground+'  ·  '+v.place+'  ·  '+(NET.on&&NET.role==='guest'?'Météo de l’hôte':k==='fair'?v.light:skies[k][0]);
  }
- function guestSky(k){if(owns(skies,k))S.sky=k}
+ function guestSky(k){if(allowedSky(pitchId,k))S.sky=k}
  function weatherView(){
   const c=CAMPUS[place],w=weather(place);
   return card('Ambiance du stade','Chaque terrain garde sa météo. En ligne, les deux équipes jouent dans les conditions de l’hôte.',context==='intro'?'':pick('place',grounds.map(k=>[k,CAMPUS[k].ground]),place,'Stade à personnaliser'))+`
   <div class="skSplit"><div>
    <div class="skScene"><canvas id="skView" width="1072" height="606" aria-label="Aperçu du stade"></canvas></div>
    <div class="skRow skVenue"><img src="${CLUB[place].logo}" width="60" height="60" alt=""><div><small>${c.uni} · ${c.place}</small><h3>${c.ground}</h3></div></div><p>${venueNotes[place]}</p>
-   </div><div class="skPane"><small>Conditions de jeu</small><div class="skWeather">${Object.entries(skies).map(([v,[s,d]],i)=>button('weather',v,`<div><b>${['☀','☂','≋','☾'][i]} &nbsp;${s}</b><p>${d}</p></div>`,v===w)).join('')}</div>
+   </div><div class="skPane"><small>Conditions de jeu</small><div class="skWeather">${Object.entries(skies).filter(([v])=>allowedSky(place,v)).map(([v,[s,d]])=>button('weather',v,`<div><b>${({snow:'❄',indoor:'⌂',fair:'☀',rain:'☂',wind:'≋',night:'☾'})[v]} &nbsp;${s}</b><p>${d}</p></div>`,v===w)).join('')}</div>
    ${button('close','','Terminé',false,'skGold')}</div></div>`;
  }
  function skyPreview(){
@@ -260,6 +267,23 @@ const Centre=(()=>{
     glow(x,y,295,'#d7faff50');glow(x,y,51,'#ebffff83');
     for(let i=-2;i<3;i++)dot(x+i*7,y,2.4,3,0,'#efffff');
    }
+  }
+  if(k==='snow'){
+   wash('#d5eeff2a');
+   // Trois profondeurs de neige. Flocons plus petits que le ballon.
+   for(let i=0;i<174;i++){
+    const layer=i%3, r=layer*.55+.78;
+    const x=(i*163.84+t*(6+layer*3)+10*Math.sin(i+t*.83)+30)%X-PX;
+    const y=(i*321.72+t*(19+layer*14+i%6))%Y-PY;
+    dot(x,y,r,r,.1,layer===2?'#ffffffdc':'#f4fcff9a')
+   }
+   for(let i=0;i<146;i++){
+    const u=i*149.7%W,h=1.6+i%4;
+    dot(u,i%2?-6:H+6,5+i%13,h,0,'#e1f4ffaf');
+   }
+  }
+  if(k==='indoor'){
+   for(let i=0;i<5;i++){glow(82+i*180,-44,160,'#85fff935');glow(82+i*180,H+44,160,'#82e9fc2f')}
   }
   if(k==='rain'){
    wash('#15346140');g.lineWidth=1.35;g.strokeStyle='#d2f3ff78';g.beginPath();
@@ -285,7 +309,7 @@ const Centre=(()=>{
  }
  // Les deux couches utilisent le bus du public, y compris pour la coupure du son.
  function weatherAudio(active){
-  const w=active?S?.sky:'',need=w==='wind'||w==='rain';
+  const w=active?S?.sky:'',need=w==='wind'||w==='rain'||w==='snow';
   if(!mix.climate&&!need)return;
   if(!mix.climate){
    const f=AC.createBiquadFilter(),v=AC.createGain(),src=AC.createBufferSource();
@@ -294,7 +318,7 @@ const Centre=(()=>{
   }
   const {f,v}=mix.climate;
   if(need&&mix.climate.mode!==w){f.frequency.setTargetAtTime(w==='rain'?2600:285,AC.currentTime,.25);mix.climate.mode=w}
-  mixSlider(v,!need?0:w==='rain'?.032:.074+.029*Math.sin(AC.currentTime*.96),.28);
+  mixSlider(v,!need?0:w==='snow'?.023:w==='rain'?.032:.074+.029*Math.sin(AC.currentTime*.96),.28);
  }
 
 
@@ -305,6 +329,10 @@ const Centre=(()=>{
    ganbare:[[0,128,.15],[.19,103,.13],[.61,146,.19]],
    orages:[[0,84,.22],[.42,84,.15],[.55,104,.14],[.97,84,.18]],
    gourmandes:[[0,740,.032],[.23,880,.027],[.48,1109,.022],[.9,880,.02]],
+   yukimori:[[0,523,.05],[.21,659,.035],[.74,784,.043]],
+   minatoya:[[0,118,.2],[.16,128,.15],[.32,118,.2],[.65,157,.18],[.98,118,.19]],
+   hagane:[[0,86,.23],[.4,110,.18],[.6,110,.12],[.8,86,.2]],
+   takamine:[[0,392,.048],[.19,523,.039],[.57,659,.032],[.92,523,.038]],
    shimokita:[[0,330,.061],[.18,495,.038],[.56,442,.052],[.74,330,.045]]
   };
   for(const [delay,hz,vol] of patterns[pitchId]||[]){
@@ -317,6 +345,13 @@ const Centre=(()=>{
 
 // V6 · les affinités se gagnent sur les transmissions effectivement reçues.
  const traits={
+  ...uniStoryMap(a=>a.slice(0,4)),
+  roc:['Têtue','Le front éraflé, Kana promet toujours à Fumika de rester au sol. Elle n’a jamais tenu plus de deux minutes.','Au-dessus de moi !','Tu vas encore perdre ton pansement !'],
+  sak:['Patiente','Elle répare les clôtures de la ferme universitaire. Sur le terrain aussi, elle est la première à voir une brèche.','Je ferme derrière.','Alors je monte !'],
+  yui:['Infatigable','Tous les matins, elle double le car de la fac dans le dernier lacet. Parfois le chauffeur l’attend pour la revanche.','Tu tiens le rythme ?','Jusqu’en haut !'],
+  nat:['Malicieuse','Elle fait semblant de souffler dans la montée. C’est le signal pour lancer sa partenaire.','J’ai plus de jambes…','Je te connais, file !'],
+  tom:['Discrète','Elle a semé le gazon du stade avec sa promo. Elle sait où la balle fait un faux rebond.','À gauche, ça saute !','Je passe à droite !'],
+  fum:['Prévoyante','Quand la brume tombe, elle repère ses défenseuses au bruit de leurs crampons. Elle apporte aussi les pansements de Kana.','Je sors !','Je couvre la ligne !'],
   fif:['Persévérante','On l’a mise dans les cages parce qu’elle était grande. C’est elle qui a décidé d’y rester.','Encore une, je la prends !','Je reste avec toi.'],
   nao:['Prévoyante','Déléguée et première de sa promo. Elle refait le budget du club en silence, ligne par ligne.','Je couvre, vas-y.','Je savais que t’étais là.'],
   suz:['Instinctive','Son père lui a appris à frapper fort. Pour le reste, elle demande aux copines.','Je tente de là ?','Comme avec ton père !'],
@@ -387,6 +422,7 @@ const Centre=(()=>{
     <blockquote>« ${esc(d.line)} »</blockquote>
     <h3>${fr?fr[0]:d.gk?'Gardienne':'Joueuse de champ'}</h3>
     <p>${fr?fr[1]:'Elle progresse en construisant des automatismes avec ses partenaires.'}</p>
+    ${SKILLS[d.id]?`<h3>${SKILLS[d.id].n}</h3><p>${SKILLS[d.id].d}</p>`:''}
     <div class="skMetrics">${(d.gk?GK_SHORT:STAT_SHORT).map((tag,i)=>`<div><small>${tag}</small><b>${d.st[i]}</b></div>`).join('')}</div>
 
     ${FM.favourite(player,context==='hub')}
@@ -657,9 +693,9 @@ const Centre=(()=>{
    }).join('')||'<div class="skPane">Aucun résultat dans cette rubrique. Termine un match ou un atelier pour ouvrir ton journal.</div>'}</div><p class="skHelp">Le journal conserve les 60 derniers résultats. Les totaux par joueuse restent disponibles.</p>`);
  }
  // Les emplacements manuels sont distincts du fichier de progression et ne se recopient pas entre eux.
- const slotName=i=>'sakka-disquaire-slot-'+i;
+ const slotName=i=>SAVE_KEY+'-slot-'+i;
  const snapshot=()=>({format:'sakka-7',at:Date.now(),data:copy(cfg)});
- const readSlot=i=>{try{return JSON.parse(localStorage.getItem(slotName(i))||'null')}catch{return null}};
+ const readSlot=i=>{try{return JSON.parse(localStorage.getItem(slotName(i))||localStorage.getItem('sakka-disquaire-slot-'+i)||'null')}catch{return null}};
  function saveView(){
   const r=cfg.rec;
   return card('Sauvegardes','Progression automatique sur ce navigateur. Exporte ta partie avant de changer de fichier, de navigateur ou d’appareil.')+`
@@ -693,9 +729,9 @@ const Centre=(()=>{
   const d=file.data,c=d.centre;
   assert(Object.keys(cfg).every(k=>owns(d,k))&&Object.keys(d).every(k=>owns(cfg,k)));
   assert(isGround(d.club)&&isGround(d.vs)&&['draft','run','club'].includes(d.mode)&&['eq','off','def'].includes(d.tac)&&[d.d,d.runLvl].every(k=>owns(RUN_LVL,k))&&[d.kitMe,d.kitVs].every(k=>['home','away'].includes(k)));
-  assert(text(d.nickname,80)&&[d.musicVol,d.standsVol,d.fxVol,d.runWins,d.duels,d.homeLvl,d.bestStyle,d.netGames,d.netWins,d.seenOutfits,d.rec?.v,d.rec?.n,d.rec?.d].every(v=>number(v))&&number(d.len,3600)&&d.len>0&&Number.isInteger(d.outfit)&&!!OUTFITS[d.outfit]&&['all','G','A','B','L','O'].includes(d.f)&&[d.sound,d.replays].every(x=>typeof x==='boolean'));
+  assert(text(d.nickname,80)&&[d.musicVol,d.standsVol,d.fxVol,d.runWins,d.duels,d.homeLvl,d.bestStyle,d.netGames,d.netWins,d.seenOutfits,d.rec?.v,d.rec?.n,d.rec?.d].every(v=>number(v))&&number(d.len,3600)&&d.len>0&&Number.isInteger(d.outfit)&&!!OUTFITS[d.outfit]&&['all','G','A','B','L','O','free',...grounds].includes(d.f)&&[d.sound,d.replays].every(x=>typeof x==='boolean'));
   assert(sheet(d.sq)&&list(d.reserves,x=>!x||valid(x))&&dict(d.sqs,(k,v)=>(k==='draft'||isGround(k))&&sheet(v,CLUB[k]?.ids))&&dict(d.grounds,(k,v)=>['auto',...grounds].includes(v)));
-  assert(c?.version===1&&[c.w,c.d,c.l,c.sessions].every(v=>number(v))&&stats(c.stats)&&dict(c.ties,(k,v)=>pair(k)&&number(v,24))&&dict(c.weather,(k,v)=>isGround(k)&&owns(skies,v))&&dict(c.scores,(k,v)=>valid(k)&&dict(v,(name,n)=>owns(drills,name)&&number(n))));
+  assert(c?.version===1&&[c.w,c.d,c.l,c.sessions].every(v=>number(v))&&stats(c.stats)&&dict(c.ties,(k,v)=>pair(k)&&number(v,24))&&dict(c.weather,(k,v)=>isGround(k)&&allowedSky(k,v))&&dict(c.scores,(k,v)=>valid(k)&&dict(v,(name,n)=>owns(drills,name)&&number(n))));
   assert(c.disques==null||(list(c.disques,i=>Number.isInteger(i)&&i>=0&&i<8,8)&&new Set(c.disques).size===c.disques.length&&c.disques.length<=1+d.rec.v+d.rec.n+d.rec.d+d.netGames));
   assert(!c.jobBests||dict(c.jobBests,(name,table)=>owns(JOBS,name)&&dict(table,(id,n)=>valid(id)&&number(n,MG_MAX))));
   assert(dict(c.plans,(k,v)=>(isGround(k)||k==='draft')&&validatePlan(v)));
@@ -725,7 +761,7 @@ const Centre=(()=>{
    try{
     const candidate=validate(file);
     ask('Charger cette partie et redémarrer le jeu ?',()=>{
-      try{localStorage.setItem(slotName('backup'),JSON.stringify(snapshot()));localStorage.setItem('sakka-disquaire-v1',JSON.stringify(candidate));location.reload()}
+      try{localStorage.setItem(slotName('backup'),JSON.stringify(snapshot()));localStorage.setItem(SAVE_KEY,JSON.stringify(candidate));location.reload()}
       catch{feedbackText('Impossible de restaurer la partie',true)}
     });
    }catch{feedbackText('Sauvegarde incompatible ou incomplète',true)}
@@ -771,7 +807,7 @@ const Centre=(()=>{
     case 'preset':return editPlan(p=>p.spots=copy(bases[v]));
     case 'clear':setBlock('eq');return editPlan(p=>{p.spots=copy(bases.Losange);p.orders={}});
     case 'player':slot=+v;break;
-    case 'weather':sk.weather[place]=v;if(context==='intro'){S.sky=v;venue()}commit('Météo enregistrée');break;
+    case 'weather':if(!allowedSky(place,v))break;sk.weather[place]=v;if(context==='intro'){S.sky=v;venue()}commit('Météo enregistrée');break;
     case 'drill':return startTrial(v);
     case 'pauseTrial':pauseTrial();$('skCourt').focus({preventScroll:true});return;
     case 'back':if(cupWorkout)return close();return render('train');

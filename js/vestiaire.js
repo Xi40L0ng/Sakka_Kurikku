@@ -8,8 +8,15 @@ function cardHTML(d){const on=cfg.sq.includes(d.id),L=d.gk?GL:SL,tr=TRAIT[d.tr],
   return `<${tag} class="pc t-${d.t}" data-id="${d.id}"${tag==='button'?` aria-pressed="${on}"`:''}><span class="pv"><canvas data-p="${d.id}" aria-hidden="true"></canvas>${miniFace(d.id)}<span class="rib">${TIER[d.t].n}</span><span class="cost"><b>${c}</b><small>pt${c>1?'s':''}</small></span></span>
   <span class="nmb"><i>${d.gk?'Gardienne':'Joueuse'}</i><span>${esc(d.n)}</span></span>
   <span class="aff">${esc(affiliation(d.id))}</span><span class="st">${d.st.map((v,i)=>`<span class="sb"><em${i===1&&signature?` title="${signature.label}" style="--shot-accent:linear-gradient(140deg,${signature.edge},#392549)"`:''}>${L[i]}</em><div><strong style="color:${GC[grade(v)]}">${grade(v)}</strong><small>${v*100}</small></div></span>`).join('')}</span>
-  <span class="tr">${tr?`<b>${tr[0]}</b>${tr[1]}`:'Pas de capacité spéciale, mais plein de bonne volonté.'}</span>${SKILLS[d.id]?`<span class="skl"><b>${SKILLS[d.id].n}</b>${SKILLS[d.id].d}</span>`:''}<span class="qt">« ${esc(d.line)} »</span></${tag}>`}
-function renderGrid(){const f=cfg.f,club=cfg.mode==='club',list=(club?CLUB[cfg.club].ids.map(id=>DB[id]):Object.values(DB).filter(d=>f==='all'||(f==='G'?d.gk:!d.gk&&d.t===f))).sort((a,b)=>cost(b.id)-cost(a.id)||(a.gk-b.gk));
+  <span class="tr">${tr?`<b>${tr[0]}</b>${tr[1]}`:SKILLS[d.id]?'':'Pas de capacité spéciale, mais plein de bonne volonté.'}</span>${SKILLS[d.id]?`<span class="skl"><b>${SKILLS[d.id].n}</b>${SKILLS[d.id].d}</span>`:''}<span class="qt">« ${esc(d.line)} »</span></${tag}>`}
+for(const c of CLUBS)$('fUniversity').add(new Option(c.name,c.id));
+$('fUniversity').addEventListener('change',e=>{cfg.f=e.target.value;save();renderGrid()});
+function renderGrid(){
+  const f=cfg.f,club=cfg.mode==='club',group=club?CLUB[cfg.club]:CLUBS.find(c=>c.id===f);
+  $('fUniversity').value=group?.id||'all';
+  const list=(group?group.ids.map(id=>DB[id]):Object.values(DB).filter(d=>
+    f==='all'||(f==='free'?!campusOf(d.id):f==='G'?d.gk:!d.gk&&d.t===f)
+  )).sort((a,b)=>cost(b.id)-cost(a.id)||(a.gk-b.gk));
   cardPortraitResize.disconnect();
   $('grid').innerHTML=list.map(cardHTML).join('');
   $('grid').querySelectorAll('canvas[data-p]').forEach(canvas => {
@@ -60,7 +67,7 @@ document.fonts?.addEventListener('loadingdone',fitTeamNames);
 addEventListener('resize',()=>{if(!$('clubUI').hidden)fitTeamNames()});
 function teamCard(side){const id=side==='me'?cfg.club:cfg.vs,c=CLUB[id],xi=side==="me"?(lineup(cfg.sq)||best5(id)):best5(id),st=starsOf(xi),rt=clubRatings(id,xi);
   return `<div class="tpanel"><h4>${side==='me'?'Ton équipe':'Adversaire · IA'}<span>${esc(c.place)}</span></h4>
-  <div class="tcard${c.ink?' light':''}" style="--cc:${c.cg?c.cg[0]:c.col};--cd:${c.cg?c.cg[1]:c.dk};color:${c.ink||'#fff'}"><button class="tarr" data-side="${side}" data-dir="-1" aria-label="Équipe précédente">‹</button>
+  <div class="tcard${c.ink?' light':''}" data-club="${id}" style="--cc:${c.cg?c.cg[0]:c.col};--cd:${c.cg?c.cg[1]:c.dk};color:${c.ink||'#fff'}"><button class="tarr" data-side="${side}" data-dir="-1" aria-label="Équipe précédente">‹</button>
   <div class="tbody"><span class="university">${esc(c.uni)}</span><span class="tn">${esc(c.name)}</span>${crest(c)}<span class="ts" title="${String(st).replace('.',',')} étoiles">${starTxt(st)}<i>${'★'.repeat(5-Math.ceil(st))}</i></span>
   <span class="tr3"><span><small>ATT</small>${rt.att}</span><span><small>MIL</small>${rt.mil}</span><span><small>DÉF</small>${rt.def}</span></span>
   <span class="kits">${['home','away'].map(k=>{const L=lookOf(id,0,k);return `<button class="kit" data-side="${side}" data-kit="${k}" aria-pressed="${(side==='me'?cfg.kitMe:cfg.kitVs)===k}" style="--k:${L.col};--kd:${L.dk}"><i></i>${k==='home'?'Domicile':'Extérieur'}</button>`}).join('')}</span></div>
@@ -162,7 +169,9 @@ function showIntro(mode=LAST_MODE){
   $('vs').innerHTML=col(mine,0)+'<span class="v">VS</span>'+col(OPP,1);
   $('kitNote').hidden=!KIT_NOTE;$('kitNote').textContent=KIT_NOTE;
   $('udog').hidden=Math.abs(gap)<UNDERDOG_GAP;$('udog').textContent=Math.abs(gap)>=UNDERDOG_GAP?`Underdog : ${TEAM[weak].name} ${vb(weak,'part','partent')} avec ${String(Math.abs(gap)).replace('.',',')} étoile${Math.abs(gap)>1?'s':''} de retard.`:'';
-  $('squad').hidden=true;$('stadium').hidden=false;S=null;resize();newMatch();clock();draw(performance.now());running=false;updateMatchAudio();['end','pause','mercy','netov'].forEach(i=>$(i).hidden=true);$('intro').hidden=false;if(NET.on)netIntro();else netIntroOff();if(mode==='run'&&cfg.run){$('introTitle').textContent='Coupe Sakura · '+RUN_STAGES[cfg.run.stage].name;$('toSquad').textContent='Retour au tournoi'}}
+  $('squad').hidden=true;$('stadium').hidden=false;S=null;resize();newMatch();clock();draw(performance.now());running=false;updateMatchAudio();['end','pause','mercy','netov'].forEach(i=>$(i).hidden=true);$('intro').hidden=false;if(NET.on)netIntro();else netIntroOff();
+  if([teamPlan(0),teamPlan(1)].sort().join('/')==='gourmandes/minatoya')$('introTitle').textContent='Derby du Kansai · Osaka × Kyoto';
+  if(mode==='run'&&cfg.run){$('introTitle').textContent='Coupe Sakura · '+RUN_STAGES[cfg.run.stage].name;$('toSquad').textContent='Retour au tournoi'}}
 function start(asCoach=false){if(NET.role==='guest'||NET.gone||running)return;clearPitchInput();ac();$('intro').hidden=true;charge=0;mouse.down=false;newMatch(asCoach===true);running=true;if(NET.role==='host')netStartHost();updateMatchAudio();if(isManaging())openBench()}
 function toSquad(){AUTO=false;if(CUP)return cupReturn();clearPitchInput();if(NET.room)netLeave();running=false;hideHome();updateMatchAudio();
   homeView='team';$('squad').dataset.view=homeView;$('squadTitle').textContent=modeNames[cfg.mode];$('squadNote').hidden=false;if(S)S.paused=false;['end','pause','mercy','intro'].forEach(i=>$(i).hidden=true);$('stadium').hidden=true;window.scrollTo(0,0);$('squad').hidden=false;renderSquad();renderGrid();recTxt()}
@@ -196,9 +205,9 @@ function setBlock(mode){
  if(S){S.plan[0].left=0;S.blk[0].left=0}if(isManaging()&&benchOpen())renderDugout();else if(isManaging())coachPeriod()
 }
 function paintTac(){$('tac').title=STYLES[teamPlan(0)].hint+' Clique pour changer la hauteur du bloc. T ouvre le tableau tactique.';const id=teamPlan(0),native=cfg.tac==='eq'&&id!=='draft';
-  $('tacN').textContent=native?({ganbare:'Contre',orages:'Pressing',gourmandes:'Jeu court',shimokita:'Jeu libre'})[id]:TN[cfg.tac];
+  $('tacN').textContent=native?({ganbare:'Contre',orages:'Pressing',gourmandes:'Jeu court',shimokita:'Jeu libre',yukimori:'Bloc serré',minatoya:'Contres',hagane:'Pression',takamine:'Jeu aérien'})[id]:TN[cfg.tac];
   if(isManaging()){$('tacN').textContent=({off:'Bloc haut',eq:'Bloc naturel',def:'Bloc bas'})[cfg.tac];$('tac').title='Changer la hauteur du bloc. B ouvre le coaching, T ouvre le tableau tactique.'}
-  const shapes={ganbare:[[5,10],[9,6],[9,14],[21,10]],orages:[[11,10],[21,6],[21,14],[25,10]],gourmandes:[[9,10],[15,6],[15,14],[20,10]],shimokita:[[8,10],[15,3],[15,17],[23,10]]};
+  const shapes={yukimori:[[7,10],[13,7],[13,13],[20,10]],minatoya:[[6,10],[12,4],[12,16],[24,9]],hagane:[[10,10],[16,5],[19,15],[24,9]],takamine:[[7,10],[14,4],[14,16],[24,10]],ganbare:[[5,10],[9,6],[9,14],[21,10]],orages:[[11,10],[21,6],[21,14],[25,10]],gourmandes:[[9,10],[15,6],[15,14],[20,10]],shimokita:[[8,10],[15,3],[15,17],[23,10]]};
   const spots=cfg.centre?.plans?.[id]?.spots;
   const mini=spots?spots.slice(1).map(([x,y])=>[clamp(x*.235+TS[cfg.tac]/18,3,25),y*.18+1]):native?shapes[id]:FORM[cfg.tac];
   $('tacDots').innerHTML=mini.map(([x,y])=>`<circle cx="${x+2}" cy="${y}" r="1.8"/>`).join('')+'<circle cx="2.5" cy="10" r="1.8" fill="#9b5cff"/>'}

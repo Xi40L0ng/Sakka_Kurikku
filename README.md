@@ -6,8 +6,27 @@ Jouer : la page GitHub Pages de ce dépôt.
 
 ## Modes de jeu
 
-- **Draft libre** : 5 joueuses au choix, 14 points de budget.
-- **Équipes** : on choisit une équipe (`CLUBS` dans `js/donnees.js`) puis 5 titulaires dans son effectif, sans budget. Les étoiles = rareté moyenne des 5 meilleures (N 1, R 2, SR 4, SSR 5). Pour ajouter une équipe, il suffit d'ajouter une entrée à `CLUBS` (avec au moins une gardienne).
+- **Match rapide** : on choisit son université et son adversaire, le stade et la météo, puis on joue, on coache ou on contrôle une seule joueuse.
+- **Draft libre** : 5 joueuses au choix, 14 points de budget. Le filtre **Sans club** rassemble les joueuses libres, le menu **Par équipe** les effectifs complets.
+- **Coupe Sakura** : tournoi en trois matchs, avec petits boulots, mercato et rencontres.
+- **En ligne** : 1 contre 1 ou Coupe des amis. Les deux personnes doivent avoir la même version du jeu.
+
+Les étoiles d'une équipe = rareté moyenne de ses 5 meilleures joueuses (N 1, R 2, SR 4, SSR 5). Pour ajouter une équipe, il suffit d'ajouter une entrée à `CLUBS` (avec au moins une gardienne).
+
+## Les huit universités
+
+Ganbare United (Shionagi), Shimokita Neighbors (Tokyo), Wagashi Kyoto, Tenki Blue Diamonds (Yokohama), et quatre nouvelles :
+
+- **Yukimori Snow Foxes** (Hokkaidō) : bloc serré et duels. Au Stade des Neiges, le ballon freine dans la neige : joue court ou passe au-dessus du bloc.
+- **Minatoya Lucky Cats** (Osaka) : contres et rebonds. La tribune du Chaudron Neko est la plus bruyante du championnat. *Patte chanceuse* donne trois secondes à Manami Grelot pour profiter d'un ballon dévié. Contre Wagashi Kyoto, c'est le derby du Kansai.
+- **Hagane Mechas** (Nagoya) : pressing et triangles. Le Dôme Tomcook est à l'abri de la météo et le synthétique accélère les passes. Après une passe reçue, *Repères* améliore le contrôle et la passe de Ritsu Quartz pendant quatre secondes.
+- **Takamine Kamoshika** (Alpes japonaises) : pressing et jeu aérien. Au Stade des Cimes, à 1 680 m, les joueuses de champ adverses dépensent plus d'énergie en sprint et leur plafond d'énergie baisse plus vite. Kana Roc (*Tête dure*) a la priorité sur les ballons aériens et ses têtes sont 45 % plus puissantes, sans gain de précision. Yui Lacet (*Dernier lacet*) accélère à partir de la 70e minute.
+
+61 joueuses en tout, dont dix sans club. Les fiches de **Mon club → Joueuses** donnent le caractère de chacune et son morceau préféré.
+
+## Sauvegardes
+
+La partie est enregistrée dans le navigateur. Au premier lancement de cette version, la sauvegarde de la version précédente est reprise automatiquement. **Mon club → Sauvegardes** permet aussi d'exporter et d'importer sa partie en JSON.
 
 ## Organisation
 
@@ -15,12 +34,13 @@ Jouer : la page GitHub Pages de ce dépôt.
 index.html          la page (écrans, boutons)
 css/style.css       tout le style
 js/                 le code, chargé dans cet ordre :
-  donnees.js          constantes, joueuses, difficultés, équipes du mode « Équipes » (CLUBS)
+  universites.js      Yukimori, Minatoya, Hagane, joueuses libres, talents et biographies
+  donnees.js          constantes, joueuses, difficultés, équipes (CLUBS), sauvegarde
   en-ligne-etat.js    état partagé du mode en ligne (miroir du terrain pour l'invité)
   equipes.js          composition, création du match, coup d'envoi
   ia.js               IA et plans collectifs
   defense.js          tacles, fautes, coups de pied arrêtés, compétences
-  match.js            tirs, passes, boucle de simulation
+  match.js            tirs, passes, têtes, boucle de simulation
   dessin.js           rendu du terrain et des joueuses
   commandes-son.js    souris/clavier, sons, musique, commentaires du banc
   portraits.js        portraits et cut-ins
@@ -29,14 +49,14 @@ js/                 le code, chargé dans cet ordre :
   tactile.js          téléphone : plein écran paysage, joystick, boutons, visée assistée
   campagne.js         mode Tournoi : Coupe Sakura (3 matchs, cases, événements, tirs au but)
   mini-jeux.js        petits boulots du tournoi : videuse, livreuse, serveuse, marché, stand de tir
-  mon-club.js         Mon club : affinités, consignes, ateliers, journal, emplacements de sauvegarde
+  mon-club.js         Mon club : affinités, consignes, ateliers, journal, emplacements de sauvegarde, météo
   rencontres.js       rencontres illustrées de la Coupe Sakura
   radio.js            Shionagi FM et le disquaire de Shimokita
 img/                portraits, visages, intro, animation du coach, blasons (clubs), décors des petits boulots (jobs),
                     rencontres (scenes), pochettes et disquaire (radio)
-audio/              musiques du menu et du match ; morceaux de la radio dans audio/radio, chargés à l'écoute
+audio/              tribunes, bruitages et musique du menu ; morceaux de la radio dans audio/radio, chargés à l'écoute
 ```
 
 Pas de compilation ni de dépendance à installer. Les fichiers partagent le même espace de noms : l'ordre des balises `<script>` dans `index.html` compte.
 
-En ouvrant `index.html` directement depuis le disque, la musique ne se charge pas (le navigateur bloque la lecture de fichiers locaux) ; tout le reste marche. Pour tester en local avec la musique, lance un petit serveur, par exemple `python3 -m http.server` dans ce dossier.
+Le jeu marche aussi en ouvrant `index.html` directement depuis le disque : la radio passe alors par le lecteur du navigateur, et `audio/tribunes-local.js` fournit les mêmes sons de tribunes que `audio/bank.mp3`. En ligne, le jeu charge directement les MP3.

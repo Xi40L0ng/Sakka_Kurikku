@@ -80,6 +80,10 @@ const KEEPER_LIMIT=5;
 const FRAME_HEIGHT=34;
 const DEFAULT_FIRE={edge:'#ff4b32',hot:'#ff9d29',core:'#fff1ab'};
 const SIGNATURE={
+  rka:{edge:'#00a6fe',hot:'#17f8df',core:'#e3feff',label:'Rayon plasma'},
+  rik:{edge:'#1638cc',hot:'#71e3fa',core:'#f7ffff',label:'Feu polaire'},
+  man:{edge:'#ed292a',hot:'#ffbd19',core:'#fff8c2',label:'Patte d’or'},
+  ...(HAN_ARC.released?{hse:HAN_ARC.signature}:{}),
   yun:{edge:'#1d76ff',hot:'#58e6ff',core:'#e5fbff',label:'Frappe tonnerre'},
   emi:{edge:'#932cff',hot:'#f36bff',core:'#ffe3ff',label:'Frappe boulet'},
   nin:{edge:'#f87212',hot:'#ffc731',core:'#fff4bd',label:'Volée solaire'}

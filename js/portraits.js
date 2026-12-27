@@ -55,12 +55,19 @@ function bust(g,d,team,ex){
   if(d.acc==='clip'){g.save();g.translate(41,42);g.rotate(-.5);g.fillRect(-5,-1.4,10,2.8);g.fillRect(-4,3,10,2.8);g.restore()}
   g.restore()}
 const portraitData = {
+ ...Object.fromEntries(UNI_ROSTER.map(id=>[id,'img/portraits/'+id+'.webp'])),
 "mik": "img/portraits/mik.webp",
 "yun": "img/portraits/yun.webp",
 "lil": "img/portraits/lil.webp",
 "sor": "img/portraits/sor.webp",
 "rin":"img/portraits/rin.webp",
 "kae": "img/portraits/kae.webp",
+"roc": "img/portraits/roc.webp",
+"sak": "img/portraits/sak.webp",
+"yui": "img/portraits/yui.webp",
+"nat": "img/portraits/nat.webp",
+"tom": "img/portraits/tom.webp",
+"fum": "img/portraits/fum.webp",
 "nin": "img/portraits/nin.webp",
 "chl": "img/portraits/chl.webp",
 "aka": "img/portraits/aka.webp",
@@ -89,12 +96,19 @@ const portraitData = {
 "fif-joy": "img/portraits/fif-joy.webp"
 };
 const miniFaceData = {
+ ...Object.fromEntries(UNI_ROSTER.map(id=>[id,'img/visages/'+id+'.webp'])),
 "mik": "img/visages/mik.webp",
 "yun": "img/visages/yun.webp",
 "lil": "img/visages/lil.webp",
 "sor": "img/visages/sor.webp",
 "rin":"img/visages/rin.webp",
 "kae": "img/visages/kae.webp",
+"roc": "img/visages/roc.webp",
+"sak": "img/visages/sak.webp",
+"yui": "img/visages/yui.webp",
+"nat": "img/visages/nat.webp",
+"tom": "img/visages/tom.webp",
+"fum": "img/visages/fum.webp",
 "nin": "img/visages/nin.webp",
 "chl": "img/visages/chl.webp",
 "aka": "img/visages/aka.webp",
@@ -182,7 +196,7 @@ function drawCut(now){
   if(S.cut&&now-S.cut.t>900)S.cut=null;
   if(S.state!=='play'||S.freeze>0)return;
   const fx=S.skillFx.at(-1),q=S.tx.at(-1),u=S.cut;
-  const text=u?u.txt+'   ·   '+u.n:q&&now-q.b<830&&!q.t.startsWith('Une-deux')?q.t:fx?fx.p.n.split(' ')[0]+'   ·   '+fx.s.n:'';
+  const text=fx?.s.on==='duelAir'?'Kana Roc   ·   Tête dure':u?u.txt+'   ·   '+u.n:q&&now-q.b<830&&!q.t.startsWith('Une-deux')?q.t:fx?fx.p.n.split(' ')[0]+'   ·   '+fx.s.n:'';
   if(text)ribbon(text,W/2,-15,350,u?'#ffe599':'#f1f8ff');
 }
 function signatureFinish(now){

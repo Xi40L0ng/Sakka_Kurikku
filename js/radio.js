@@ -33,7 +33,19 @@ const FM=(()=>{
   'J’avais préparé un discours pour la finale. Quand la tribune a commencé à chanter, j’ai oublié mon prénom.',
   'À la fin de la cassette, on entend papa crier « Du cou-de-pied, Suzie ! ». C’est le seul bout que je n’ai jamais rembobiné trop vite.'
  ];
+ // La piste inédite reste hors du répertoire, même lorsque tous les disques sont acquis.
+ if(HAN_ARC.released){
+  songs.push(HAN_ARC.record);face.push('hse');covers.push(HAN_ARC.cover);
+  sleeve.push(HAN_ARC.sleeve);colors.push(HAN_ARC.ink);inserts.push(HAN_ARC.insert)
+ }
  const tastes={
+  ...uniStoryMap(a=>a.slice(6)),
+  roc:[2,'Sur le dernier refrain, Yui frappe le plafond du car. Moi aussi, mais avec le front.'],
+  sak:[4,'Le morceau dure exactement le temps du trajet de la serre au vestiaire.'],
+  yui:[0,'Le car passe au deuxième couplet. Si je le vois avant, je suis en retard.'],
+  nat:[3,'Je coupe un écouteur pour entendre Yui chanter faux. Ça me donne le sourire.'],
+  tom:[5,'Je l’ai fait écouter aux semis. Cette année on a gagné deux semaines.'],
+  fum:[1,'Quand le brouillard cache la pelouse, je mets ça dans les haut-parleurs pour guider les filles.'],
   mei:[0,'Avec Tina, on devait rentrer avant la fin du morceau. Elle a découvert que je le remettais au début.'],
   yun:[1,'Je le mets quand je rate le dernier train. Oui, je l’ai déjà raté exprès.'],
   tin:[2,'Sur la piste, la batterie tombait pile au virage. Maintenant, c’est là que Mei me fait la passe.'],
@@ -69,7 +81,7 @@ const FM=(()=>{
  let inspecting=0,previousButton=null,rsPlaying='',chipIndex=-1,chipTimer=0;
  $('rsHero').style.backgroundImage='url("'+shopArt+'")';
  for(const b of buttons){
-  const pic=document.createElement('img');pic.alt='';pic.className='rsChip';b.prepend(pic)
+  const pic=document.createElement('img');pic.alt='';pic.className='rsChip';pic.src=covers[0];b.prepend(pic)
  }
  function showLabel(){
   if(chipIndex===now)return;
@@ -193,10 +205,11 @@ const FM=(()=>{
  const station={home:0,club:1,draft:2,locker:3,run:4,training:5,work:6,story:7,duel:8,won:9};
  const pick=z=>gate(station[z])?(z==='won'?4:1):(station[z]??0);
  function duration(){return live?.duration||(warm?.id===now?warm.buffer.duration:songs[now].duration)}
- function position(){return live?Math.min(live.duration,Math.max(0,AC.currentTime-live.start)):offset}
+ function position(){return live?.file?live.src.currentTime:live?Math.min(live.duration,Math.max(0,AC.currentTime-live.start)):offset}
  function stop(fade=.23){
   if(!live)return;
-  offset=position();const {src,g}=live;live=null;src.onended=null;
+  offset=position();const {src,g,file}=live;live=null;src.onended=null;
+  if(file){src.onerror=src.onloadedmetadata=null;src.pause();src.removeAttribute('src');src.load();return}
   const t=AC.currentTime;
   g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);
   g.gain.linearRampToValueAtTime(0,t+fade);
@@ -240,8 +253,31 @@ const FM=(()=>{
   src.start(t,offset);
   draw(true)
  }
+ // En ouverture directe, les navigateurs refusent fetch(file://). Le lecteur
+ // natif lit le MP3 sans dupliquer tous les titres dans le dossier du jeu.
+ function playFile(i){
+  const src=new Audio(),item={src,file:true,duration:songs[i].duration};
+  live=item;
+  src.volume=clamp(level*.78*volumeRatio('musicVol'),0,1);
+  src.onloadedmetadata=()=>{
+   if(live!==item)return;
+   if(Number.isFinite(src.duration))item.duration=src.duration;
+   src.currentTime=offset<item.duration-.04?offset:0
+  };
+  src.onended=()=>{if(live===item){live=null;offset=0;if(wanted)advance()}};
+  const failure=e=>{
+   if(live!==item)return;
+   live=null;
+   if(e?.name==='NotAllowedError'){held=true;wanted=false}
+   else{failed.add(i);if(wanted&&repeatAllowed().length)move(another())}
+   draw(true)
+  };
+  src.onerror=failure;src.src=songs[i].src;
+  src.play().catch(failure);draw(true)
+ }
  function drive(){
   if(!wanted||!AC||AC.state!=='running'||live||work||failed.has(now))return;
+  if(location.protocol==='file:'){playFile(now);return}
   if(warm?.id===now){play(warm.buffer);return}
   const i=now;work={i};
   // Les morceaux sont des fichiers à part : seul celui qu'on écoute est téléchargé.
@@ -277,11 +313,14 @@ const FM=(()=>{
    if(gate(now))move(pick(z));
    if(dialog.open)populate()
   }
-  if(live&&live.volume!==level){live.volume=level;live.g.gain.setTargetAtTime(level,AC.currentTime,.17)}
+  if(live?.file){
+   const gain=clamp(level*.78*volumeRatio('musicVol'),0,1);
+   if(live.volume!==gain){live.volume=gain;live.src.volume=gain}
+  }else if(live&&live.volume!==level){live.volume=level;live.g.gain.setTargetAtTime(level,AC.currentTime,.17)}
   if(wanted&&!live)drive();
   if(changed)draw(true);else if(dialog.open)progress()
  }
- function poolSize(){return 8+Number(!gate(8))+Number(!gate(9))+Number(!gate(10))}
+ function poolSize(){return pool().length}
  function progress(force=false){
   if(!dialog.open)return;
   const current=position(),len=duration(),tick=Math.floor(current*5);

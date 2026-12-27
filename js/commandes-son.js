@@ -43,6 +43,10 @@ const clubTracks={};
 const atmRand=rnd((Date.now()%2147483645)+1);
 const soundRange=(a,b)=>a+(b-a)*atmRand();
 const ambiencePresets={
+ yukimori:{room:.16,tempo:.482,first:'echo',tune:.97},
+ minatoya:{room:.27,tempo:.339,first:'ole',tune:1.09},
+ hagane:{room:.38,tempo:.394,first:'la',tune:.95},
+ takamine:{room:.29,tempo:.467,first:'echo',tune:1.02},
  ganbare:{room:.14,tempo:.431,first:'ole',tune:1.04},
  shimokita:{room:.23,tempo:.364,first:'echo',tune:1.08},
  gourmandes:{room:.12,tempo:.496,first:'la',tune:1.11},
@@ -63,11 +67,25 @@ function updateSliders(){
  mixSlider(mix.effects,.89*volumeRatio('fxVol'),.035);
  mixSlider(mix.ambience,volumeRatio('standsVol'),.035)
 }
+function readStands(path){
+ if(location.protocol!=='file:')return fetch(path).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()});
+ // La banque contient de courts extraits synchronisés. On conserve ici le même
+ // AudioBuffer pour la spatialisation et les départs précis dans le public.
+ return new Promise((resolve,reject)=>{
+  const el=document.createElement('script');
+  el.src='audio/tribunes-local.js';
+  el.onload=()=>{
+   const base64=el.bank;el.remove();delete el.bank;
+   try{resolve(Uint8Array.from(atob(base64),c=>c.charCodeAt(0)).buffer)}catch(e){reject(e)}
+  };
+  el.onerror=()=>{el.remove();reject(new Error('Tribunes indisponibles'))};
+  document.head.appendChild(el)
+ })
+}
 function prepareClubAudio(){
  for(const [key,data] of Object.entries(CLUB_AUDIO)){
    const song=clubTracks[key]={buffer:null};
-   // Fichier du dépôt ou data URL de la page unique : fetch lit les deux.
-   fetch(data).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(b=>AC.decodeAudioData(b)).then(buffer=>{
+   readStands(data).then(b=>AC.decodeAudioData(b)).then(buffer=>{
      song.buffer=buffer;
      if(key==='bank')song.shift=clamp((buffer.duration-64.320937)*.5,0,.044);
      updateMatchAudio()
@@ -436,7 +454,7 @@ function updateMatchAudio(){
  const tense=pens&&(pkLab?!pkLab.p?.done:!!S.sp&&!S.sp.pk?.done);
  if(tense&&!mix.hush)releaseSounds(j=>j.group==='kop'||j.group==='goal',.091);
  mix.hush=!!tense;
- const scale=pitchId==='ganbare'?[.85,.94,1.03][fieldLevel()]:pitchId==='orages'?1.09:1;
+ const scale=pitchId==='ganbare'?[.85,.94,1.03][fieldLevel()]:pitchId==='minatoya'?1.36:pitchId==='orages'?1.09:1;
  if(!pens&&now>=mix.nextCall&&now>mix.calmUntil&&clubTracks.bank?.buffer)nextKop(now,profile);
  const volume=tense?.097:now<mix.calmUntil?.18:(.368+.237*danger+(late?.067:0))*(mix.chantEnd>now?.70:1);
  bed('terrace',mix.seats,volume*scale,tense?.13:.245);
@@ -465,6 +483,13 @@ function resumeStands(){
 window.addEventListener('pointerdown',resumeStands,{passive:true});
 window.addEventListener('keydown',resumeStands);
 const TOUCHLINE_LINES={
+  ...uniStoryMap(a=>[a[2],a[4],a[5]]),
+  roc:['Haut, encore plus haut !','Le premier poteau est à moi !','Même pas mal !','Je saute, tu suis !'],
+  sak:['On tient la ligne.','Je prends celle du fond.','On joue simple, les filles.'],
+  yui:['Allez, dernier lacet !','Elles ralentissent, on y va !','Encore une montée !'],
+  nat:['Tu verras, elles vont craquer.','On se retrouve en haut !','Décale, j’arrive !'],
+  tom:['Ça rebondit mal par ici !','On peut encore le faire !','Je suis libre sur l’aile.'],
+  fum:['Si je crie, vous baissez la tête !','Surveille le deuxième poteau !','J’ai la cage, monte !'],
   mik:["On rallume les étoiles !","Allez, une passe qui brille !","On a encore de la lumière !","Encouragez-moi, j’aime bien !","La prochaine fait des étincelles."],
   yun:["Donne-la-moi dans l’axe !","La prochaine, je la prends.","Ils vont entendre mon tir.","Un but et ça repart.","Laissez-moi un mètre, ça suffit."],
   lil:["On les attire, puis on change d’aile.","J’ai vu l’espace à droite.","Patience, ça va s’ouvrir.","Deux passes et on sort.","Une à la fois, on a le temps."],
@@ -515,6 +540,12 @@ const BANTER=[
  ['ros','zoe','Tu peux tirer de là ?','Même les yeux fermés. Enfin… un seul.'],
  ['rin','lil','On se la fait comme au parc ?','À trois. Un, deux…'],
  ['lea','rin','On a du monde au bord du terrain !','C’est tout le quartier, Léa !'],
+ ['rik','sno','La descente, c’est par où ?','Tu pourrais freiner, pour une fois !'],
+ ['man','chi','Tu paries sur moi ?','Sur toi, oui. Sur ton premier tir, non.'],
+ ['kir','seo','Seo-yun, tu la veux ?','Oui ! Ici, Kiri !'],
+ ['noa','rit','On accélère ?','Tu viens juste d’entrer…'],
+ ['roc','fum','T’as pris des pansements ?','Pour toi ? Toute la boîte.'],
+ ['yui','nat','Encore une côte après ça ?','Non, juste les escaliers du car !'],
  ['nin','emi','Un peu de douceur sur la passe !','C’était ma passe douce…'],
  ['jad','lil','Tu me fais signe ?','Regarde ma main, comme en répète.']
 ];

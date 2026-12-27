@@ -2,12 +2,43 @@
 function combo(n,txt,x,y){S.combo+=n;if(S.combo>=3)for(const q of S.P)if(q.team===0)trig(q,'combo3');S.comboT=5;S.best=Math.max(S.best,S.combo);S.style+=40*n*S.combo;S.ot++;say(`${txt} x${S.combo}`,x,y,'#ffd23f')}
 function mateAt(h){let m=null,md=1e9;for(const q of S.P){if(q.team||q===h||gkp(q))continue;const d=Math.hypot(q.x-mouse.x,q.y-mouse.y);if(d<md&&dist(q,h)>40){md=d;m=q}}return[m,md]}
 function runAfter(h){if(Centre.follow(h))return;h.run=1.3;h.rx=clamp(h.x+170,30,W-30);h.ry=clamp(h.y+(H/2-h.y)*.3,30,H-30)}
+// Une priorité ne vaut que pour la balle jouable, à portée, avec une intention de la reprendre.
+// En miroir, les commandes de l’autre camp sont conservées dans side1.
+const aerialSkill=p=>SKILLS[p.id]?.on==='duelAir'?SKILLS[p.id]:null;
+const headingReach=(p,assisted)=>PR+BR+3+cl(p)*.83+(p.tr==='volee'?3:0)+(assisted?10:0);
+function defensiveHead(p,b){
+  return b.last&&b.last.team!==p.team&&Math.abs(p.x-ownGoalX(p.team))<W/2;
+}
+function headAvailable(p,b){
+  return aerialSkill(p)&&!gkp(p)&&!busy(p)&&p.kc<=0&&p.skl.cd<=0&&b.last!==p&&
+    !b.owner&&(!b.shotBy||b.deflected)&&b.finish!=='header'&&S.state==='play';
+}
+function wantsHeader(p,b){
+  if(!headAvailable(p,b)||b.vz>=0||b.z<AIR.head-5||b.z>AIR.max+8)return false;
+  const manual=p.human&&!AUTO,buf=(p.team?S.side1:S)?.buf;
+  if(manual&&!(buf?.kind==='shot'&&buf.id===p.id)&&!(p.team?NET.on&&NET.gin.shootReq:shootReq))return false;
+  if(!manual&&!defensiveHead(p,b)){
+    if(!p.team&&!AUTO&&!S.solo)return false;
+    if(Math.abs(p.x-goalX(p.team))>=280||!(b.deflected||b.last?.team===p.team))return false;
+  }
+  return dist(p,b)<=headingReach(p,true);
+}
+function headMoment(p){
+  S.headMoment={id:p.id,image:headImage(p.id),x:p.x,y:p.y,t:performance.now()};
+  S.slowLeft=Math.max(S.slowLeft,.30);
+}
 function strikeContact(p, assisted=false) {
   const b = S.ball;
   if (b.owner || b.z > AIR.max + (assisted?8:0)) return null;
-  const reach = PR + BR + 3 + cl(p) * .83 + (p.tr === 'volee' ? 3 : 0) + (assisted?10:0);
+  const reach = headingReach(p,assisted);
   if (dist(p,b) > reach) return null;
-  if (b.z >= AIR.head-(assisted?5:0)) return 'header';
+  if(b.z>=AIR.head-5){
+    // Le premier tour de simulation ne doit ni voler le duel ni reprendre le même coup de tête.
+    if(b.finish==='header'&&b.last&&aerialSkill(b.last)&&!b.deflected)return null;
+    if(b.vz<0&&S.P.some(q=>q.team!==p.team&&wantsHeader(q,b)&&
+       (!wantsHeader(p,b)||dist(q,b)<dist(p,b))))return null;
+    if(b.z>=AIR.head-(assisted?5:0))return 'header';
+  }
   if (b.z > AIR.foot) return 'volley';
   return Math.hypot(b.vx,b.vy) > 85 ? 'first' : 'ground';
 }
@@ -22,10 +53,7 @@ function launchShot(p,x,y,power,error,finish,charge,fire){
   b.glow=special?signature:fire?DEFAULT_FIRE:null;
   if(b.glow)sfx('fire',b.x);
   if(special&&p.human)say(signature.label+' !',p.x,p.y-52,signature.hot);
-  if(finish==='header'){
-    S.headMoment={id:p.id,image:headImage(p.id),x:p.x,y:p.y,t:performance.now()};
-    S.slowLeft=Math.max(S.slowLeft,.30);
-  }
+  if(finish==='header')headMoment(p);
 }
 function keeperClearance(p,charge,tx,ty,forced=false){
   const angle=Math.atan2(ty-S.ball.y,tx-S.ball.x);
@@ -42,6 +70,18 @@ function doShot(p, charge, contact = null, tx = mouse.x, ty = mouse.y) {
     return;
   }
   const isHeader = contact === 'header';
+  const hard=isHeader&&headAvailable(p,S.ball);
+  if(hard){
+    trig(p,'duelAir');
+    if(defensiveHead(p,S.ball)){
+      // Le dégagement reste un ballon libre. Aucune frappe au compteur, aucun tir en feu.
+      const b=S.ball,dir=p.team?-1:1;
+      kick(p,p.x+dir*425,p.y<H/2?H*.14:H*.86,800,.27,'header');
+      b.vz=227;b.fromSet=null;headMoment(p);
+      if(p.human)S.swT=.25;
+      return;
+    }
+  }
   const isVolley = contact === 'volley';
   const finish = FINISH[contact] ? contact : null;
   const goalX = p.team ? 0 : W;
@@ -49,10 +89,11 @@ function doShot(p, charge, contact = null, tx = mouse.x, ty = mouse.y) {
   const power = isHeader ? 490 + 180 * charge : isVolley ? 645 + 270 * charge : 310 + charge * 655;
   const volleyBonus = p.tr === 'volee' && isVolley ? 140 : 0;
   let speed = power * fp(p) + volleyBonus + (finish === 'first' ? 65 : 0);
+  if(hard)speed*=1+aerialSkill(p).eff.header;
   let error = (.10 + .11 * charge + (finish ? .045 : 0)) * fa(p);
   if (finish) error *= 1.25 - cl(p) * .047;
   if (p.tr === 'canon' && goalDistance > 220) error *= .56;
-  if (p.human && finish) {combo(1, FINISH[finish]+' !', p.x, p.y-34);trig(p,'touch')}
+  if (p.human && finish) {combo(1, hard?'Tête dure !':FINISH[finish]+' !', p.x, p.y-34);trig(p,'touch')}
   const fire = p.human && (S.fire > 0 || (finish && S.combo >= 3));
   if (fire) {speed *= 1.2;error *= .5}
   launchShot(p,tx,ty,speed,error,finish,charge,fire);
@@ -211,6 +252,9 @@ function humanStep(dt,realDt){if(isManaging())return;const b=S.ball;
 }
 function aiLoop(dt,ch,only){const b=S.ball;
   for(const p of S.P){if(only!=null&&p.team!==only)continue;if(p.human&&!AUTO)continue;stamina(p,S.aiSprint.runner===p||S.aiSprint0.runner===p,dt);if(busy(p))continue;if(b.owner===p){aiOwner(p,dt);continue}
+    if(!b.owner&&wantsHeader(p,b)&&strikeContact(p,true)==='header'){
+      doShot(p,.54,'header',goalX(p.team),H/2+(Math.random()-.5)*68);continue;
+    }
     if (!b.owner && (p.team||AUTO) && !gkp(p) && p.kc<=0 && (b.deflected || b.last?.team===p.team) && b.last!==p &&
       (p.team?p.x<240:p.x>W-240) && b.vz<0 && b.z>AIR.foot && Math.random()<dt*(p.team?(diff.tk*8+1.4)*diff.shotPower:2.3)) {
       const contact=strikeContact(p);
