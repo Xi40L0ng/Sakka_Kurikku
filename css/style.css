@@ -1853,3 +1853,11 @@ html.tm.pkLive #stadium:not(.managed) .hud :is(.sc,#hB,#tac){display:none}
 #soloList button:hover,#soloList button[aria-pressed=true]{border-color:#a6f6ec;background:#21466c}
 #soloList button:focus-visible,#intro #asSolo:focus-visible{outline:2px solid white;outline-offset:3px}
 
+/* Carrière : le bureau du club vit dans une racine fantôme (css/carriere.css) */
+@font-face{font-family:Metro;font-weight:400;font-style:normal;font-display:swap;src:url(../fonts/metro-400.woff) format("woff")}
+@font-face{font-family:Metro;font-weight:700;font-style:normal;font-display:swap;src:url(../fonts/metro-700.woff) format("woff")}
+@font-face{font-family:Stade;font-weight:700;font-style:normal;font-display:swap;src:url(../fonts/stade-700.woff) format("woff")}
+#career{position:fixed;inset:0;z-index:40;overflow-x:hidden;overflow-y:auto;background:#061322;overscroll-behavior:contain}
+#career[hidden]{display:none}
+.career-prop{left:44.6%;top:80%;width:4.2%;aspect-ratio:4/5}
+.intro-home .career-prop span{bottom:calc(100% + .2cqw)}

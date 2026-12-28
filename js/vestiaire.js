@@ -147,7 +147,7 @@ function showIntro(mode=LAST_MODE){
   if($('skRadio').open)$('skRadio').close();
   $('asCoach').hidden=$('coachHint').hidden=NET.on||!!CUP;
   SOLO_PICK=null;$('soloPick').hidden=true;$('asSolo').setAttribute('aria-expanded','false');
-  $('asSolo').hidden=NET.on||!!CUP||mode==='run';
+  $('asSolo').hidden=NET.on||!!CUP||mode==='run'||mode==='career';
   $('coachHint').textContent=mode==='draft'?'En mode coach, gère les consignes et l’énergie de ton cinq. La draft se joue sans banc.':'En mode coach, les joueuses gèrent le terrain. À toi les consignes et les changements.';
   $('kick').textContent=NET.on?"Coup d’envoi":"Jouer";
   $('filmToggle').checked=cfg.replays&&!RM;$('filmToggle').parentElement.hidden=RM;
@@ -158,7 +158,8 @@ function showIntro(mode=LAST_MODE){
   hideHome();
   if(NET.on){matchRules={difficulty:'mp',length:NET.len};diff=DIFF.mp;OPP=NET.opp;MINE=NET.mine;setLooks(NET.myClub,NET.oppClub,NET.role==='guest'?1:0,NET.myKit,NET.oppKit)}
   else{matchRules={difficulty:cfg.d,length:cfg.len};diff=DIFF[matchRules.difficulty]||DIFF.normal;
-    if(mode==='run'&&cfg.run){const st=RUN_STAGES[cfg.run.stage];matchRules.difficulty=runDiff();diff=DIFF[runDiff()];MINE=runLineup();OPP=st.ids();setLooks('ganbare',st.club,0,'home','home')}
+    if(mode==='career'&&CAREER_ON){const m=Career.matchSetup();matchRules.difficulty=m.diff;diff=DIFF[m.diff]||DIFF.normal;MINE=runLineup();OPP=m.ids;setLooks(m.club,m.opp,0,m.home?'home':'away',m.home?'away':'home')}
+    else if(mode==='run'&&cfg.run){const st=RUN_STAGES[cfg.run.stage];matchRules.difficulty=runDiff();diff=DIFF[runDiff()];MINE=runLineup();OPP=st.ids();setLooks('ganbare',st.club,0,'home','home')}
     else if(mode==='club'){MINE=lineup(cfg.sqs[cfg.club]||[])||best5(cfg.club);OPP=best5(cfg.vs);setLooks(cfg.club,cfg.vs,0,cfg.kitMe,cfg.kitVs)}
     else{MINE=lineup(cfg.sqs.draft||[]);OPP=aiSquad(diff.bud,MINE);setLooks(null,null)}}
   const mine=MINE;paintTac();
@@ -171,9 +172,10 @@ function showIntro(mode=LAST_MODE){
   $('udog').hidden=Math.abs(gap)<UNDERDOG_GAP;$('udog').textContent=Math.abs(gap)>=UNDERDOG_GAP?`Underdog : ${TEAM[weak].name} ${vb(weak,'part','partent')} avec ${String(Math.abs(gap)).replace('.',',')} étoile${Math.abs(gap)>1?'s':''} de retard.`:'';
   $('squad').hidden=true;$('stadium').hidden=false;S=null;resize();newMatch();clock();draw(performance.now());running=false;updateMatchAudio();['end','pause','mercy','netov'].forEach(i=>$(i).hidden=true);$('intro').hidden=false;if(NET.on)netIntro();else netIntroOff();
   if([teamPlan(0),teamPlan(1)].sort().join('/')==='gourmandes/minatoya')$('introTitle').textContent='Derby du Kansai · Osaka × Kyoto';
-  if(mode==='run'&&cfg.run){$('introTitle').textContent='Coupe Sakura · '+RUN_STAGES[cfg.run.stage].name;$('toSquad').textContent='Retour au tournoi'}}
+  if(mode==='run'&&cfg.run){$('introTitle').textContent='Coupe Sakura · '+RUN_STAGES[cfg.run.stage].name;$('toSquad').textContent='Retour au tournoi'}
+  if(mode==='career'&&CAREER_ON){$('introTitle').textContent=Career.matchSetup().title;$('toSquad').textContent='Retour au bureau'}}
 function start(asCoach=false){if(NET.role==='guest'||NET.gone||running)return;clearPitchInput();ac();$('intro').hidden=true;charge=0;mouse.down=false;newMatch(asCoach===true);running=true;if(NET.role==='host')netStartHost();updateMatchAudio();if(isManaging())openBench()}
-function toSquad(){AUTO=false;if(CUP)return cupReturn();clearPitchInput();if(NET.room)netLeave();running=false;hideHome();updateMatchAudio();
+function toSquad(){AUTO=false;if(CUP)return cupReturn();if(CAREER_ON&&LAST_MODE==='career'){clearPitchInput();running=false;if(S)S.paused=false;return Career.open()}clearPitchInput();if(NET.room)netLeave();running=false;hideHome();updateMatchAudio();
   homeView='team';$('squad').dataset.view=homeView;$('squadTitle').textContent=modeNames[cfg.mode];$('squadNote').hidden=false;if(S)S.paused=false;['end','pause','mercy','intro'].forEach(i=>$(i).hidden=true);$('stadium').hidden=true;window.scrollTo(0,0);$('squad').hidden=false;renderSquad();renderGrid();recTxt()}
 $('play').addEventListener('click',()=>{ac();showIntro('draft')});$('playClub').addEventListener('click',()=>{ac();showIntro('club')});$('kick').addEventListener('click',start);
 $('asSolo').addEventListener('click',()=>{
@@ -1125,6 +1127,7 @@ function walkArrival(from,to,duration,ticket,clip='walk'){
 }
 function showHome(){AUTO=false;
  endDraft();
+ if(typeof Career!=='undefined')Career.hideForHome();
   if(CUP)return cupReturn();
   if(NET.room)netLeave();
   arrivalRun++;
@@ -1226,7 +1229,8 @@ function paintCampus(){
   patch(fg,1580,549,33,36,.03,-.05,.2);
  }else pennant(fg,159,366,68,99,.17);
 }
-badgeGU.onload=()=>{paintCampus();bg=null;delete groundPreviews.ganbare};
+// Le blason peut arriver avant que mini-jeux.js soit chargé : l'aperçu n'existe pas encore.
+badgeGU.onload=()=>{paintCampus();bg=null;if(typeof groundPreviews!=='undefined')delete groundPreviews.ganbare};
 badgeGU.src=CLUB.ganbare.logo;
 
 paintCampus();
@@ -1317,6 +1321,7 @@ function setupHome(){
   $('arrivalPlay').addEventListener('click',pickUpBall);
   $('arrivalBoard').addEventListener('click',()=>visitFieldProp('draft'));
   $('arrivalCup').addEventListener('click',()=>visitFieldProp('run'));
+  $('arrivalCareer').addEventListener('click',()=>{if($('home').dataset.phase!=='field')return;sfx('menu');Career.open()});
   $('arrivalStage').addEventListener('click',e=>{if(e.target.closest('#arrivalPlay'))return;skipArrival()});
   $('gameHome').addEventListener('click',showHome);
   addEventListener('keydown',event=>{

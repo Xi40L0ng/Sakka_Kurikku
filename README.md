@@ -8,6 +8,7 @@ Jouer : la page GitHub Pages de ce dépôt.
 
 - **Match rapide** : on choisit son université et son adversaire, le stade et la météo, puis on joue, on coache ou on contrôle une seule joueuse.
 - **Draft libre** : 5 joueuses au choix, 14 points de budget. Le filtre **Sans club** rassemble les joueuses libres, le menu **Par équipe** les effectifs complets.
+- **Carrière** : une saison complète avec l'université de ton choix. 14 journées aller-retour, puis demi-finales et finale entre les quatre premières. Chaque semaine se prépare au bureau du club : ateliers d'entraînement et petits boulots jouables, repos, mercato, puis le vrai match du samedi. Chaque club a son objectif de saison.
 - **Coupe Sakura** : tournoi en trois matchs, avec petits boulots, mercato et rencontres.
 - **En ligne** : 1 contre 1 ou Coupe des amis. Les deux personnes doivent avoir la même version du jeu.
 
@@ -26,7 +27,7 @@ Ganbare United (Shionagi), Shimokita Neighbors (Tokyo), Wagashi Kyoto, Tenki Blu
 
 ## Sauvegardes
 
-La partie est enregistrée dans le navigateur. Au premier lancement de cette version, la sauvegarde de la version précédente est reprise automatiquement. **Mon club → Sauvegardes** permet aussi d'exporter et d'importer sa partie en JSON.
+La partie est enregistrée dans le navigateur. Au premier lancement de cette version, la sauvegarde de la version précédente est reprise automatiquement. **Mon club → Sauvegardes** permet aussi d'exporter et d'importer sa partie en JSON. La carrière a sa propre sauvegarde (`sakka-carriere-v1`), qui n'est pas encore incluse dans l'export.
 
 ## Organisation
 
@@ -52,8 +53,10 @@ js/                 le code, chargé dans cet ordre :
   mon-club.js         Mon club : affinités, consignes, ateliers, journal, emplacements de sauvegarde, météo
   rencontres.js       rencontres illustrées de la Coupe Sakura
   radio.js            Shionagi FM et le disquaire de Shimokita
+  carriere.js         mode Carrière : bureau du club, saison, play-offs (style dans css/carriere.css)
 img/                portraits, visages, intro, animation du coach, blasons (clubs), décors des petits boulots (jobs),
-                    rencontres (scenes), pochettes et disquaire (radio)
+                    rencontres (scenes), pochettes et disquaire (radio), bureau de la carrière (carriere)
+fonts/              polices du bureau de la carrière (Metro, Stade)
 audio/              tribunes, bruitages et musique du menu ; morceaux de la radio dans audio/radio, chargés à l'écoute
 ```
 

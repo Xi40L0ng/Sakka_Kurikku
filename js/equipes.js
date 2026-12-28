@@ -220,7 +220,7 @@ function newMatch(manage=false){
   if(S.solo)for(const p of P)if(p.team===0)p.human=p===P[S.solo.slot];
   $('bSwitch').textContent=$('tSw').textContent=S.solo?'Appel':'Changer';
   if(isDraftMatch())beginDraft(mine);else endDraft();
-  initRotation();managerHud();paintTac();Centre.prepare();kickoff(cupOn()&&NET.role==='guest'?1:0);if(!NET.on&&typeof LAST_MODE!=='undefined'&&LAST_MODE==='run'&&cfg.run){runApplyMatch();S.mercyAsked=true}hud();
+  initRotation();managerHud();paintTac();Centre.prepare();kickoff(cupOn()&&NET.role==='guest'?1:0);if(!NET.on&&typeof LAST_MODE!=='undefined'&&(LAST_MODE==='run'&&cfg.run||LAST_MODE==='career'&&CAREER_ON)){runApplyMatch();S.mercyAsked=true}hud();
 }
 function kickoff(t){
   S.ball.delivery=null;for(const p of S.P)p.from=null;

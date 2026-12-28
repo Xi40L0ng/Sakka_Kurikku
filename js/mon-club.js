@@ -58,8 +58,10 @@ const Centre=(()=>{
  function close(){if(!box.open)return;
   const report=cupWorkout&&trial?.done&&RUN_OPEN?.done;
   reset();box.close();delete box.dataset.page;
-  if(report){RUN_OPEN=null;renderRun();$('runUI').querySelector('.rn-stage.cur')?.scrollIntoView({block:'nearest'})}
+  const career=cupWorkout?.career;
+  if(report&&!career){RUN_OPEN=null;renderRun();$('runUI').querySelector('.rn-stage.cur')?.scrollIntoView({block:'nearest'})}
   if(onCourtShortcut){onCourtShortcut=false;if(benchOpen()&&running)closeBench()}if(running&&isManaging()&&benchOpen())renderBench();cupWorkout=null;body.replaceChildren();clearTimeout(feedback);
+  if(career)career.closed();
   if(context==='hub')document.querySelectorAll('.grounds[data-for]').forEach(n=>{const b=n.querySelector('.skForecast');if(b)b.textContent=forecast(selectedPitch(n.dataset.for))+' ›'});
  }
  function render(tab=page){
@@ -475,6 +477,14 @@ const Centre=(()=>{
   box.dataset.page='workout';audio();box.showModal();
   startTrial(k);note.textContent=DB[player].n;
  }
+ // Carrière : même atelier, le résultat part au bureau du club.
+ function careerTrain(k,who,done,closed){
+  if(!owns(drills,k)||running||box.open||MG)return closed();
+  context='workout';cupWorkout={type:'train',who,career:{done,closed}};player=who;
+  $('skTitle').textContent='Carrière';nav.replaceChildren();page='train';
+  box.dataset.page='workout';audio();box.showModal();
+  startTrial(k);note.textContent=DB[player].n;
+ }
  const drillStat=(q,i)=>cupWorkout?runEff(q.who,i):DB[q.who].st[i];
  function nextStep(q){
   const t=WORKS[q.kind],n=t.steps.find(v=>v>q.score);
@@ -618,9 +628,9 @@ const Centre=(()=>{
   sk.sessions++;logEntry({type:'training',who:q.who,drill:q.kind,score:q.score,hits:q.hits,tries:q.tries});
   commit('Séance enregistrée');sfx('final');body.querySelector('[data-do="pauseTrial"]').hidden=true;
   if(cupWorkout){
-   const gain=finishCupDrill(q,cupWorkout);
+   const gain=cupWorkout.career?cupWorkout.career.done(q):finishCupDrill(q,cupWorkout);
    const el=$('skResult');el.hidden=false;
-   el.innerHTML=`<div class="skPane">${face(q.who,73)}<small>${DB[q.who].n} · ${WORKS[q.kind].title}</small><h2>${q.score} points</h2><strong>${gain}</strong>${button('cupReturn','','Retour à la coupe',false,'skGold')}</div>`;
+   el.innerHTML=`<div class="skPane">${face(q.who,73)}<small>${DB[q.who].n} · ${WORKS[q.kind].title}</small><h2>${q.score} points</h2><strong>${gain}</strong>${button('cupReturn','',cupWorkout.career?'Retour au bureau':'Retour à la coupe',false,'skGold')}</div>`;
    return;
   }
   const el=$('skResult');el.hidden=false;el.innerHTML=`<div class="skPane">${face(q.who,80)}<small>${q.score>old?'Nouveau record':'Fin de séance'}</small><h2>${q.score} points</h2><p>${q.kind==='weave'?q.hits+' portes franchies':q.hits+' réussites sur '+q.tries} · Record ${Math.max(old,q.score)} pts</p><div class="skRow">${button('drill',q.kind,'Rejouer',false,'skGold')+button('back','','Ateliers')}</div></div>`;
@@ -632,7 +642,7 @@ const Centre=(()=>{
  const fields={m:'Matchs',g:'Buts',a:'Décisives',sh:'Tirs',tk:'Tacles',sv:'Arrêts',ok:'Réussies',ps:'Passes'};
  const measures=(r,played=0)=>Object.fromEntries(Object.keys(fields).map(k=>[k,k==='m'?played:cleanNum(r?.[k])]));
  const dateText=t=>new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
- const typeNames={club:'Match rapide',draft:'Draft libre',run:'Coupe Sakura',net:'Duel en ligne',cup:'Coupe des amis'};
+ const typeNames={club:'Match rapide',draft:'Draft libre',run:'Coupe Sakura',career:'Carrière',net:'Duel en ligne',cup:'Coupe des amis'};
  const logged=e=>e.type==='training';
  function logEntry(item){sk.history.unshift({at:Date.now(),...item});sk.history.length=Math.min(60,sk.history.length)}
  function syncEnd(d){
@@ -838,5 +848,5 @@ const Centre=(()=>{
  });
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseTrial(true)});
  window.addEventListener('blur',()=>pauseTrial(true));
- return {terrace,open,close,shortcut,cupTrain,prepare,sub,direct,follow,sendPlan,away,forecast,atmosphere,venue,weatherAudio,guestSky,gust,link,sent,received,precision,banter,syncEnd,record};
+ return {terrace,open,close,shortcut,cupTrain,careerTrain,prepare,sub,direct,follow,sendPlan,away,forecast,atmosphere,venue,weatherAudio,guestSky,gust,link,sent,received,precision,banter,syncEnd,record};
 })();

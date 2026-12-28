@@ -26,7 +26,9 @@ function runNew(){
     log:['Ganbare United représente l’Université de Shionagi en Coupe Sakura. Trois matchs, aucune seconde chance.'],over:null,lastScore:null};
   save();
 }
-const RUN=()=>cfg.run;
+// En carrière, les aides de la coupe (stats, fatigue, titulaires, boulots) lisent l'état de la saison.
+let CAREER_ON=false;
+const RUN=()=>CAREER_ON&&typeof Career!=='undefined'&&Career.state()?Career.state():cfg.run;
 // Une caractéristique ne dépasse jamais 10, même avec les entraînements et les bonus.
 const STAT_MAX=10;
 const runEff=(id,i)=>{const r=RUN(),b=r.bonus[id]?.[i]||0,n=(r.next.all[i]||0)+(r.next.by[id]?.[i]||0);return clamp(DB[id].st[i]+b+n,0,STAT_MAX)};

@@ -293,7 +293,8 @@ function endMatch(){if(S.ended)return;if(NET.on)return netEnd();coachPeriod(true
   recTxt();$('end').hidden=false;
   if(LAST_MODE==='run'&&cfg.run){const so=S.shootout,won=so?so.sc[0]>so.sc[1]:a>c,sc=`${a}-${c}${so?`, ${so.sc[0]}-${so.sc[1]} aux tirs au but`:''}`;
     runAfterMatch(won,sc);$('again').hidden=true;$('toSquad').textContent=cfg.run.over?'Voir la fin du tournoi':'Continuer le tournoi';
-    $('rec2').textContent=won?(cfg.run.over==='won'?'🏆 Coupe Sakura remportée !':'Qualifiées pour le tour suivant · +'+(cfg.run.stage===1?300:400)+' ¥.'):'Éliminées. Le tournoi s\'arrête là.'}}
+    $('rec2').textContent=won?(cfg.run.over==='won'?'🏆 Coupe Sakura remportée !':'Qualifiées pour le tour suivant · +'+(cfg.run.stage===1?300:400)+' ¥.'):'Éliminées. Le tournoi s\'arrête là.'}
+  if(LAST_MODE==='career'&&CAREER_ON){Career.afterMatch(a,c,S.shootout);$('again').hidden=true;$('toSquad').textContent='Retour au bureau';$('rec2').textContent=Career.endLine()}}
 
 // ---------- plan collectif ----------
 const goalX=t=>t?0:W,ownGoalX=t=>t?W:0;

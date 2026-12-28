@@ -161,7 +161,7 @@ function update(dt,realDt=dt){
     const mid=matchRules.length*.5;tickRotation(Math.max(0,S.t-mid));S.t=mid;
     S.manager.halfShots=[...S.log.shots];S.manager.halfScore=[...S.score];S.manager.half=true;S.manager.phase='break';kickoff(1);clock();sfx('whistle');openBench();return;
   }
-  tickRotation(Math.min(S.t,dt));S.t-=dt;if(S.t<=0){S.t=0;hud();if((LAST_MODE==='run'&&!NET.on||cupOn())&&S.score[0]===S.score[1]&&!S.shootout)return startShootout();return endMatch()}
+  tickRotation(Math.min(S.t,dt));S.t-=dt;if(S.t<=0){S.t=0;hud();if((LAST_MODE==='run'&&!NET.on||cupOn()||LAST_MODE==='career'&&CAREER_ON&&Career.knockout())&&S.score[0]===S.score[1]&&!S.shootout)return startShootout();return endMatch()}
   humanStep(dt,realDt);if(NET.on)withGuest(()=>humanStep(dt,realDt));
 
   if(b.owner)S.log.poss[b.owner.team]+=dt;

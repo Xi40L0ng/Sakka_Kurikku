@@ -536,6 +536,7 @@ function selectedPitch(mode=cfg.mode){
  const pref=cfg.grounds[mode];
  if(isGround(pref))return pref;
  if(mode==='club')return cfg.club;
+ if(mode==='career'&&CAREER_ON)return Career.venue();
  if(mode==='run'&&cfg.run&&!cfg.run.over)return RUN_STAGES[cfg.run.stage]?.club||'ganbare';
  return 'ganbare';
 }
@@ -571,7 +572,7 @@ const priceOf=ids=>ids.reduce((n,id)=>n+cost(id),0);
 let pickedOut=null,pickedIn=null,benchMessage='',benchPending=null;
 const fieldTeam=t=>S.P.slice(5*t,5*t+5);
 const benchOpen=()=>!$('pause').hidden;
-const isCup=()=>!NET.on&&LAST_MODE==='run'&&!!cfg.run;
+const isCup=()=>!NET.on&&((LAST_MODE==='run'&&!!cfg.run)||(LAST_MODE==='career'&&CAREER_ON));
 const isDraftMatch=()=>NET.on?NET.mode==='draft':LAST_MODE==='draft';
 // Une session de draft vit en mémoire et ne fait jamais partie d'une sauvegarde.
 let draftSession=null;
@@ -595,7 +596,7 @@ function draftSummary(){
 
 function reservesFor(t,xi){
  if(isDraftMatch())return [];
- if(isCup()&&!t)return cfg.run.roster.filter(id=>!xi.includes(id));
+ if(isCup()&&!t)return RUN().roster.filter(id=>!xi.includes(id));
  if(NET.on){
   const c=t?NET.oppClub:NET.myClub;
   if(NET.mode==='club'&&CLUB[c])return CLUB[c].group.filter(id=>!xi.includes(id));
@@ -605,7 +606,7 @@ function reservesFor(t,xi){
  return LAST_MODE==='club'?CLUB[cfg.club].group.filter(id=>!xi.includes(id)):[];
 }
 function cupCondition(p){
- const r=cfg.run;
+ const r=RUN();
  p.st=DB[p.id].st.map((v,i)=>clamp(runEff(p.id,i)+(DB[p.id].gk?0:(i===0||i===1?r.morale*.1:i===2||i===4?r.coh*.06:0)),0,STAT_MAX));
  p.cap=p.stam=clamp(1-(r.fatigue[p.id]||0),.4,1);
 }
