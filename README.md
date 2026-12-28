@@ -27,7 +27,7 @@ Ganbare United (Shionagi), Shimokita Neighbors (Tokyo), Wagashi Kyoto, Tenki Blu
 
 ## Sauvegardes
 
-La partie est enregistrée dans le navigateur. Au premier lancement de cette version, la sauvegarde de la version précédente est reprise automatiquement. **Mon club → Sauvegardes** permet aussi d'exporter et d'importer sa partie en JSON. La carrière a sa propre sauvegarde (`sakka-carriere-v1`), qui n'est pas encore incluse dans l'export.
+La partie est enregistrée dans le navigateur. Au premier lancement de cette version, la sauvegarde de la version précédente est reprise automatiquement. **Mon club → Sauvegardes** permet aussi d'exporter et d'importer sa partie en JSON. La carrière a sa propre sauvegarde (`sakka-carriere-v1`) ; elle est incluse dans l'export et dans les emplacements.
 
 ## Organisation
 

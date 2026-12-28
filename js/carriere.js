@@ -9,7 +9,7 @@ const GUIDES={
   palette:['#0d433a','#081f20','#ffc969','#7ef3be'],goal:'Finir dans le top 4',phase:'Le dernier col',place:4,
   season:['shimokita','yukimori','ganbare'],focus:'Altitude · 1 680 m',temps:[11,17,6],sky:['sun','mist','sunset'],
   plan:['run','pass','shots'],tone:[86,63,90],cash:[640,260,1840],fans:[24,112,480],capacity:[70,150,480],
-  jobs:[['Paniers','Paniers de saison','Livrer les légumes de la ferme universitaire.'],['Récolte','Récolte à la ferme','Rentrer les dernières caisses avant la pluie.'],['Refuge','Refuge des Cimes','Servir le petit déjeuner aux randonneurs.']],
+  jobs:[['livreuse','Paniers','Paniers de saison','Déposer les paniers de légumes de la ferme sur les paillassons du village.'],['marche','Récolte','Récolte à la ferme','Attraper les légumes que lancent les agronomes avant qu’ils ne tombent. Gare aux légumes abîmés.'],['serveuse','Refuge','Refuge des Cimes','Servir le petit déjeuner aux randonneurs sans rien renverser.']],
   scenes:[
    ['roc','On a deux bancs. On prête le nôtre ?','Les parents montent à pied depuis le village. Ça me gêne de les laisser debout après la grimpette. Nous, on a l’habitude !','Deux bancs pour tout le monde','La scierie du village nous offre les planches. Les étudiantes en agronomie cherchent des bras pour bâtir une petite tribune.','Quelques familles se partagent les bancs du bord de touche. On distingue les deux buts depuis la clôture du potager.'],
    ['yui','Le toit tient ! Enfin… pour l’instant.','On a fait le test avec un arrosoir. Saki était juste sous la gouttière. Elle m’en veut un peu.','Un toit avant les pluies','Les bénévoles terminent la charpente ce week-end. La récolte peut financer le déplacement de juillet.','Trois rangs sont déjà ouverts. Il reste à fixer la deuxième moitié du toit et à poser les rambardes.'],
@@ -19,7 +19,7 @@ const GUIDES={
   palette:['#113146','#080f1c','#67f6f5','#9ebcff'],goal:'Décrocher le titre',phase:'Face à Tenki',place:1,
   season:['gourmandes','minatoya','orages'],focus:'Synthétique · Dôme fermé',temps:[21,21,21],sky:['dome','dome','dome'],
   plan:['pass','run','pass'],tone:[96,53,78],cash:[15800,11640,20280],fans:[2250,3750,6100],capacity:[6100,6100,6100],
-  jobs:[['Capteurs','Livraison de capteurs','Acheminer les pièces du campus au laboratoire.'],['Robotique','Atelier robotique','Aider au montage des robots pour le salon technique.'],['Tutorat','Tutorat en mécanique','Accompagner les premières années à l’atelier.']],
+  jobs:[['livreuse','Capteurs','Livraison de capteurs','Déposer les colis de pièces devant les bons laboratoires du campus.'],['foraine','Démo','Démonstration au salon technique','Viser les cibles mobiles du stand de tir de l’institut devant les visiteurs.'],['videuse','Accueil','Contrôle à l’entrée du salon','Laisser entrer les invités badgés et arrêter les resquilleurs.']],
   scenes:[
    ['kir','J’ai chronométré notre premier but.','Enfin… celui de la simulation. Quatre passes, huit secondes et six dixièmes. Reika pense qu’on peut le faire en sept.','Le dôme ouvre ses portes','Les fonds de Tomcook sont arrivés. Le staff dispose du synthétique toute la semaine et attend une première victoire à domicile.','Les sièges les mieux placés sont réservés aux associations étudiantes. On teste les rubans de LED pour le premier match.'],
    ['aya','Tu peux éteindre les écrans, coach ?','Chaque fois que je perds un ballon, je vois mon pourcentage de passes réussies baisser. Je finis par regarder en l’air au lieu de regarder Kiri.','Le bilan de mi-saison','Le sponsor veut une démonstration du pressing devant ses invités. Les analystes proposent une séance à huis clos avant le match.','Les loges sont occupées par les partenaires de l’institut. Les étudiantes de deuxième année ont apporté leurs premiers bracelets lumineux.'],
@@ -29,7 +29,7 @@ const GUIDES={
   palette:['#164e73','#0b213e','#ffad69','#9be9ff'],goal:'Accrocher le podium',phase:'Première neige',place:3,
   season:['minatoya','ganbare','hagane'],focus:'Neige · Ballon ralenti',temps:[1,16,-3],sky:['snow','sun','snow'],
   plan:['pass','run','pass'],tone:[93,68,85],cash:[2280,1260,4200],fans:[82,290,1450],capacity:[1450,1450,1450],
-  jobs:[['Navette','Navette du campus','Livrer du matériel au club de ski de fond.'],['Pistes','Entretien des pistes','Baliser les chemins de la forêt.'],['Chalet','Buvette du chalet','Préparer les boissons chaudes pour les visiteurs.']],
+  jobs:[['livreuse','Navette','Navette du campus','Livrer le matériel aux chalets du club de ski de fond.'],['marche','Marché','Marché d’hiver','Attraper les légumes que lance la maraîchère par-dessus l’allée.'],['serveuse','Chalet','Buvette du chalet','Servir les boissons chaudes aux visiteurs sans rien renverser.']],
   scenes:[
    ['rik','Premier but avec le ballon orange !','J’ai dû le sortir de la congère moi-même. Koyuki m’a dit de viser un peu plus bas la prochaine fois.','La pelouse sous la neige','Les lignes sont dégagées. Le ballon s’arrête vite, privilégie les relais courts pour sortir du camp.','Les anciens du ski de fond sont descendus des pistes avec leurs thermos. Ils ont pris leurs places au soleil.'],
    ['sno','La passe a filé jusqu’à la forêt.','Je me suis habituée à mettre toute ma force dans les passes. Maintenant que l’herbe est sortie, c’est Eri qui court après le ballon.','Le dégel','Le terrain est à nouveau rapide. Profite de la semaine pour retrouver le bon dosage dans les transmissions.','Les chemins du stade sont praticables à vélo. La tribune des familles s’est remplie dès l’ouverture.'],
@@ -39,7 +39,7 @@ const GUIDES={
   palette:['#762127','#270f1a','#ffda52','#ffad8b'],goal:'Gagner le derby du Kansai',phase:'Derby du Kansai',place:0,
   season:['takamine','orages','gourmandes'],focus:'Chaudron Neko · Guichets ouverts',temps:[20,24,16],sky:['sun','rain','sunset'],
   plan:['shots','rest','shots'],tone:[89,48,74],cash:[4050,2850,8950],fans:[1160,2580,4400],capacity:[4400,4400,4400],
-  jobs:[['Bentō','Bentō du quartier','Livrer les déjeuners des boutiques du canal.'],['Festival','Fête du commerce','Tenir le stand de takoyaki des étudiantes.'],['Caisse','Boutique du club','Faire la caisse et distribuer les grelots.']],
+  jobs:[['livreuse','Bentō','Bentō du quartier','Livrer les déjeuners des boutiques du canal.'],['foraine','Festival','Fête du commerce','Tenir le stand de tir au but de la fête et viser les lanternes.'],['videuse','Karaoké','Porte du Karaoké Neko','Tenir la porte du karaoké : les clientes entrent, les resquilleurs non.']],
   scenes:[
    ['man','Un grelot par but. Marché conclu ?','Le marchand d’en face offre un grelot à chaque enfant en tribune si on marque. J’ai dit oui avant qu’il fasse le calcul.','Un pari avec les commerçants','Les boutiques du canal nous soutiennent dès la première journée. Le chat porte-bonheur sera sur le banc.','Les premiers grelots sont distribués à l’entrée. Momo enseigne le refrain aux enfants du quartier.'],
    ['sum','On n’entend même plus la pluie !','Le premier rang a commencé à secouer ses grelots au rythme de mes pas. J’ai accéléré juste pour voir. Ils m’ont suivie.','La tribune donne le tempo','Les supporters de Kyoto réservent déjà des places pour novembre. D’ici là, préserve les jambes des ailières.','Les parapluies jaunes couvrent le virage. Les commerçants ont commandé une deuxième caisse de grelots.'],
@@ -49,7 +49,7 @@ const GUIDES={
   palette:['#632747','#2c152c','#ffacd3','#b8e4a0'],goal:'Gagner le derby du Kansai',phase:'Derby du Kansai',place:0,
   season:['ganbare','shimokita','minatoya'],focus:'Jardin Sakura',temps:[17,22,14],sky:['sun','rain','sunset'],
   plan:['pass','rest','pass'],tone:[87,49,82],cash:[2450,720,5720],fans:[160,580,1720],capacity:[1800,1800,1800],
-  jobs:[['Dango','Dango de la maison','Livrer les commandes de la confiserie.'],['Jardin','Jardin du campus','Préparer les allées pour la visite des jardins.'],['Thé','Salon de thé','Servir le thé et les pâtisseries de saison.']],
+  jobs:[['livreuse','Dango','Dango de la maison','Livrer les commandes de la confiserie dans le quartier.'],['marche','Nishiki','Marché de Nishiki','Attraper les légumes que lance la maraîchère par-dessus l’allée.'],['serveuse','Thé','Salon de thé','Servir le thé et les pâtisseries de saison sans rien renverser.']],
   scenes:[
    ['ros','Une brochette, trois passes. Ça marche ?','Inès a piqué le dernier dango avant que je finisse d’expliquer la combinaison. Au moins, elle a compris qui devait finir l’action.','Le kiosque du jardin','La confiserie ouvre un stand les jours de match. Elle propose de donner le nom de notre première buteuse à sa prochaine création.','On vient en famille sous les cerisiers. Quelques spectateurs se sont installés avec leur thé bien avant l’échauffement.'],
    ['chl','Regarde sous le parapluie rose.','C’est la dame du kiosque. Elle vient de m’avouer qu’elle voudrait donner les noms de toutes les filles à ses gâteaux. Même Pauline, qui n’a pas encore marqué.','Les commandes s’accumulent','Les livraisons sont rentables malgré la pluie. Pense à laisser une journée de récupération aux titulaires.','Des parapluies roses longent la touche. La buvette couvre désormais les frais du car pour les déplacements courts.'],
@@ -59,7 +59,7 @@ const GUIDES={
   palette:['#173f98','#08173c','#9eeaff','#ffdf72'],goal:'Conserver le titre',phase:'Le doublé',place:1,
   season:['yukimori','takamine','hagane'],focus:'Sous les projecteurs',temps:[18,23,17],sky:['sun','storm','dome'],
   plan:['shots','rest','shots'],tone:[94,45,77],cash:[12800,9580,17400],fans:[4100,5030,8200],capacity:[8200,8200,8200],
-  jobs:[['Ballons','Tournée des écoles','Livrer les ballons de la section sportive.'],['Stage','Stage de football','Animer des ateliers de frappe pour les jeunes.'],['Médias','Radio universitaire','Participer à l’émission sportive de Seiran.']],
+  jobs:[['livreuse','Ballons','Tournée des écoles','Livrer les ballons de la section sportive aux écoles du quartier.'],['foraine','Stage','Stage de frappe','Montrer aux jeunes comment viser les lanternes du stand de tir au but.'],['videuse','Radio','Plateau de la radio','Filtrer l’entrée du plateau de la radio universitaire.']],
   scenes:[
    ['yun','Elles veulent toutes notre place.','J’ai vu une équipe filmer notre échauffement. Sora a fait ses sprints à moitié pour leur donner de mauvaises idées.','La coupe reste en vitrine','La remise du fanion aura lieu juste avant le match. La direction de Seiran vise un deuxième titre consécutif.','La tribune bleue est déjà à moitié pleine. Le fanion du titre de l’an dernier est suspendu sous la charpente.'],
    ['sor','J’ai raté le départ. Deux fois.','Les autres connaissent tous mes appels. Et je sens mes jambes dès la troisième course. Je peux rester avec le groupe de récup aujourd’hui ?','L’orage approche','Une averse est annoncée sur Yokohama. La séance peut être allégée avant de recevoir les joueuses de Takamine.','Malgré les retards de train, le virage des étudiantes se remplit. Une banderole demande le doublé.'],
@@ -69,7 +69,7 @@ const GUIDES={
   palette:['#482260','#1b1234','#ffd477','#d5a5ff'],goal:'Finir dans le top 4',phase:'Le dernier refrain',place:4,
   season:['orages','hagane','yukimori'],focus:'Le club du quartier',temps:[16,21,13],sky:['sunset','mist','night'],
   plan:['pass','shots','pass'],tone:[81,56,79],cash:[1750,980,3900],fans:[62,225,960],capacity:[960,960,960],
-  jobs:[['Vinyles','Livraison de vinyles','Apporter les commandes du disquaire aux cafés.'],['Concert','Montage de scène','Installer les amplis de la salle du quartier.'],['Billets','Entrée des artistes','Tenir la billetterie du concert de ce soir.']],
+  jobs:[['livreuse','Vinyles','Livraison de vinyles','Apporter les commandes du disquaire jusqu’aux cafés du quartier.'],['serveuse','Café','Café-concert','Servir les tables du café pendant le concert.'],['videuse','Billets','Entrée des artistes','Tenir l’entrée du concert : billets oui, resquilleurs non.']],
   scenes:[
    ['rin','J’ai un refrain. Il manque les paroles.','J’ai fait écouter ma démo au disquaire. Il l’a passée dans la rue et les gens se sont mis à taper du pied. Nina veut déjà un solo.','Le quartier cherche son hymne','Les commerces prêtent deux enceintes pour la première journée. Le club de musique invite les supporters à proposer des paroles.','Les voisins ont suspendu des lanternes au-dessus des gradins. Le disquaire garde la fenêtre ouverte pour suivre le match.'],
    ['lil','Le refrain, c’est le bruit de nos passes.','Tu entends ? Deux petites, une longue. Le batteur du café a commencé à jouer par-dessus. Même Emi fait ses appels en rythme.','Répétition après la pluie','Les habitantes du quartier se retrouvent sous les auvents pour apprendre le refrain. Le concert de soutien financera les prochains déplacements.','Les commerçants ont déplacé les petites scènes sous les auvents. Le refrain voyage d’une boutique à l’autre.'],
@@ -79,7 +79,7 @@ const GUIDES={
   palette:['#112e53','#0a1c37','#ffda4a','#63eccd'],goal:'Ne pas finir dernière',phase:'Le premier rang',place:7,
   season:['shimokita','gourmandes','orages'],focus:'Le cœur vaillant',temps:[18,21,14],sky:['sun','rain','sunset'],
   plan:['shots','rest','pass'],tone:[84,46,75],cash:[1200,340,7640],fans:[38,216,1240],capacity:[1240,1240,1240],
-  jobs:[['Livraison','Livraison à scooter','Une tournée entre le port et le campus.'],['Marché','Marché du port','Installer le stand de la criée.'],['Café','Café de la gare','Un service après les cours.']],
+  jobs:[['livreuse','Livraison','Livraison à scooter','Une tournée de colis entre le port et le campus.'],['marche','Marché','Marché du port','Attraper les légumes que lance la maraîchère du port.'],['serveuse','Café','Café de la gare','Servir les tables du café après les cours.']],
   scenes:[
    ['tin','Coach, on a rempli le premier rang !','On a compté avec Mei. Trente-huit personnes ont réservé une place. Si on marque, on court vers elles, d’accord ?','Premier match à la maison','Les filets sont posés. On a encore deux créneaux pour travailler nos frappes avant de recevoir les Neighbors.','Les proches des joueuses ont réservé les premières places sous la tribune couverte.'],
    ['fif','Même sous la pluie, ils sont encore là !','Les mêmes parapluies jaunes depuis le début de l’averse. Je les vois depuis ma cage. On devrait aller les saluer à la fin.','Des jambes lourdes','Les retours tardifs en ferry ont laissé des traces. Ménage les titulaires et surveille les comptes avant le prochain déplacement.','Le groupe de supporters a commandé des parapluies jaunes. On les repère de loin, même sur la côte.'],
@@ -160,7 +160,8 @@ const START_CASH=id=>Math.min(GUIDES[id].cash[0],6000);
 const TRAVEL=id=>id==='ganbare'?350:id==='takamine'?220:150;
 const MARKET_OPEN=w=>w<=2||(w>=6&&w<=8);
 const DRILL={shots:'shoot',pass:'pass',run:'weave'};
-const JOB_GAME={scooter:'livreuse',market:'marche',cafe:'serveuse'};
+// Chaque club a trois petits boulots ; chacun se joue avec l'un des cinq mini-jeux : [mini-jeu, court, titre, description].
+const jobOf=code=>g().jobs[GROUPS.job.indexOf(code)];
 const ACTIONS={
  shots:['Frappes','training',0,0,'Finition','Atelier de 30 s · frappe et contrôle'],
  pass:['Passes','training',0,0,'Passe en mouvement','Atelier de 30 s · passe et contrôle'],
@@ -428,9 +429,9 @@ function groundNote(){
  const s=g().sky[phase()];
  return {snow:'Neige · Ballon ralenti',mist:'Brume · Terrain humide',dome:C.club==='hagane'?'Synthétique · Dôme fermé':'Sous les projecteurs',storm:'Orage · Pelouse rapide',night:'Match nocturne',rain:'Pluie · Pelouse rapide',sunset:'Crépuscule'}[s]||(C.club==='takamine'?'Altitude · 1 680 m':'Ciel dégagé')
 }
-function labelOf(code){if(ACTIONS[code][1]==='job'){const k=GROUPS.job.indexOf(code);return g().jobs[k][0]}return ACTIONS[code][0]}
-function titleOf(code){if(ACTIONS[code][1]==='job'){const k=GROUPS.job.indexOf(code);return g().jobs[k][1]}return ACTIONS[code][4]}
-function detailOf(code){if(ACTIONS[code][1]==='job'){const k=GROUPS.job.indexOf(code);return g().jobs[k][2]+' Mini-jeu de 30 s, jusqu’à '+Math.round(MG_MAX*JOB_RATE/10)*10+' ¥.'}return ACTIONS[code][5]}
+function labelOf(code){return ACTIONS[code][1]==='job'?jobOf(code)[1]:ACTIONS[code][0]}
+function titleOf(code){return ACTIONS[code][1]==='job'?jobOf(code)[2]:ACTIONS[code][4]}
+function detailOf(code){if(ACTIONS[code][1]==='job'){return jobOf(code)[3]+' Mini-jeu de 30 s, jusqu’à '+Math.round(MG_MAX*JOB_RATE/10)*10+' ¥.'}return ACTIONS[code][5]}
 
 // ----- semaine -----
 function preview(d){
@@ -509,16 +510,16 @@ function lightDrill(code){
  finishDay(DB[who].n.split(' ')[0]+' · séance légère'+(b.length?' · '+b.map(x=>x.name+' +'+String(x.n).replace('.',',')).join(' · '):''))
 }
 function jobDay(code){
- const job=JOB_GAME[code],k=GROUPS.job.indexOf(code),who=C.roster.includes(person)?person:jobWorker(job,C.roster);person=who;
+ const job=jobOf(code)[0],who=C.roster.includes(person)?person:jobWorker(job,C.roster);person=who;
  const J=JOBS[job];
- show(dateAt(C.day)+' · Petit boulot',g().jobs[k][1],`<div class="row">${img('p:'+who,'ill')}<span><strong>${esc2(DB[who].n)}</strong><small>${esc2(g().jobs[k][2])} ${esc2(J.rules)}</small></span></div>
+ show(dateAt(C.day)+' · Petit boulot',titleOf(code),`<div class="row">${img('p:'+who,'ill')}<span><strong>${esc2(DB[who].n)}</strong><small>${esc2(jobOf(code)[3])} ${esc2(J.rules)}</small></span></div>
  ${playerPick(C.day,who)}
  <div class="moneyLine">Gain possible<b class="plus">jusqu’à ${yen(Math.round(MG_MAX*JOB_RATE/10)*10)}</b></div>
  <div class="moneyLine">Comptent ici<b>${J.stats.map(i=>(DB[who].gk?GL:SL)[i]).join(' et ')}</b></div>
  ${end(call('Refuser le boulot','skipjob',code),ok('Prendre le poste · 30 s','work',code))}`)
 }
 function playJob(code){
- const job=JOB_GAME[code],who=person;close();host.hidden=true;
+ const job=jobOf(code)[0],who=person;close();host.hidden=true;
  startJob(job,who,res=>{
   host.hidden=false;
   if(!res){stopRush();draw();return}
@@ -526,7 +527,9 @@ function playJob(code){
   C.gold+=money;C.led.jobs+=money;C.fatigue[who]=Math.min(.5,(C.fatigue[who]||0)+.1);
   finishDay(DB[who].n.split(' ')[0]+' · '+titleOf(code)+' · +'+yen(money))
  });
+ // Le mini-jeu porte le nom du boulot du club.
  const okBtn=document.getElementById('mgOk');if(okBtn)okBtn.textContent='Retour au bureau';
+ const tt=document.getElementById('mgTitle');if(tt)tt.textContent='💼 '+titleOf(code);
 }
 function nextWeek(){
  for(const id of C.roster)C.fatigue[id]=Math.max(0,(C.fatigue[id]||0)-.08);
@@ -754,6 +757,36 @@ function open(){
 }
 function leave(){close();host.hidden=true;CAREER_ON=false;C&&(C.rush=false);showHome()}
 function hideForHome(){if(root)close();host.hidden=true;CAREER_ON=false}
-return {open,leave,hideForHome,matchSetup,afterMatch,endLine,knockout,venue:()=>matchSetup().venue,state:()=>C};
+// ----- sauvegarde dans le fichier JSON de Mon club -----
+function checkState(s){
+ const ok=x=>{if(!x)throw Error('Carrière incompatible')};
+ const int=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b,num=Number.isFinite,obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+ const str=(x,n=700)=>typeof x==='string'&&x.length<=n;
+ const ids=a=>Array.isArray(a)&&a.length<=40&&a.every(id=>!!DB[id])&&new Set(a).size===a.length;
+ const buff=v=>Array.isArray(v)&&v.length===6&&v.every(x=>num(x)&&Math.abs(x)<20);
+ const score=v=>Array.isArray(v)&&v.length===2&&v.every(n=>int(n,0,99));
+ const ko=r=>r===null||obj(r)&&score(r.sc)&&(r.pens==null||score(r.pens))&&!!GUIDES[r.win];
+ const pair=p=>Array.isArray(p)&&p.length===2&&p.every(c=>!!GUIDES[c]);
+ ok(obj(s)&&s.v===1&&!!GUIDES[s.club]&&!!LEVELS[s.lvl]&&int(s.week,0,15)&&int(s.day,0,6));
+ ok([s.plan,s.template].every(p=>Array.isArray(p)&&p.length===7&&p.every(k=>!!ACTIONS[k])));
+ ok(ids(s.roster)&&s.roster.length>=5&&(s.xi==null||ids(s.xi)&&s.xi.every(id=>s.roster.includes(id))));
+ ok(obj(s.bonus)&&Object.entries(s.bonus).every(([k,v])=>!!DB[k]&&buff(v))&&obj(s.fatigue)&&Object.entries(s.fatigue).every(([k,v])=>!!DB[k]&&num(v)&&v>=0&&v<=1));
+ ok(obj(s.next)&&buff(s.next.all)&&obj(s.next.by)&&Object.entries(s.next.by).every(([k,v])=>!!DB[k]&&buff(v)));
+ ok([s.morale,s.coh,s.gold,s.fans].every(num));
+ ok(Array.isArray(s.fx)&&s.fx.length===14&&s.fx.every(r=>Array.isArray(r)&&r.length===4&&r.every(pair)));
+ ok(obj(s.res)&&Object.entries(s.res).every(([w,r])=>int(+w,0,13)&&Array.isArray(r)&&r.length===4&&r.every(score)));
+ ok(s.po==null||obj(s.po)&&Array.isArray(s.po.seeds)&&s.po.seeds.length===4&&s.po.seeds.every(c=>!!GUIDES[c])&&Array.isArray(s.po.semi)&&s.po.semi.length===2&&s.po.semi.every(pair)
+  &&Array.isArray(s.po.semiRes)&&s.po.semiRes.length===2&&s.po.semiRes.every(ko)&&(s.po.final==null||pair(s.po.final))&&ko(s.po.finalRes??null));
+ ok(obj(s.led)&&['start','receipts','jobs','fees','travel'].every(k=>num(s.led[k])));
+ ok(Array.isArray(s.mail)&&s.mail.length<=30&&s.mail.every(m=>obj(m)&&(!!DB[m.who]||!!GUIDES[m.who])&&str(m.title,200)&&str(m.text)&&typeof m.read==='boolean'));
+ ok(Array.isArray(s.seen)&&s.seen.every(t=>int(t,0,2)));
+ ok(s.last==null||obj(s.last)&&int(s.last.w,0,15)&&int(s.last.us,0,99)&&int(s.last.them,0,99)&&(s.last.pens==null||score(s.last.pens))&&!!GUIDES[s.last.opp]&&str(s.last.word,80)&&str(s.last.label,40));
+ ok(s.over==null||typeof s.over==='boolean');
+ const out=JSON.parse(JSON.stringify(s));out.rush=false;out.pending=null;return out
+}
+// null : pas de carrière. Le fichier garde aussi cette information pour l'effacer au chargement.
+const exportState=()=>C?JSON.parse(JSON.stringify({...C,rush:false,pending:null})):null;
+function writeState(s){if(s)localStorage.setItem(KEY,JSON.stringify(s));else localStorage.removeItem(KEY)}
+return {open,leave,hideForHome,matchSetup,afterMatch,endLine,knockout,venue:()=>matchSetup().venue,state:()=>C,exportState,checkState,writeState};
 
 })();

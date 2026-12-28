@@ -704,7 +704,8 @@ const Centre=(()=>{
  }
  // Les emplacements manuels sont distincts du fichier de progression et ne se recopient pas entre eux.
  const slotName=i=>SAVE_KEY+'-slot-'+i;
- const snapshot=()=>({format:'sakka-7',at:Date.now(),data:copy(cfg)});
+ // La carrière a sa propre sauvegarde ; elle voyage dans le même fichier (champ career).
+ const snapshot=()=>({format:'sakka-7',at:Date.now(),data:copy(cfg),career:typeof Career!=='undefined'?Career.exportState():null});
  const readSlot=i=>{try{return JSON.parse(localStorage.getItem(slotName(i))||localStorage.getItem('sakka-disquaire-slot-'+i)||'null')}catch{return null}};
  function saveView(){
   const r=cfg.rec;
@@ -713,10 +714,10 @@ const Centre=(()=>{
   <div class="skThree">${[1,2,3].map(i=>{
    const s=readSlot(i),v=s?.data;
    return `<div class="skPane skSlot"><small>Emplacement 0${i}</small><h3>${v?dateText(s.at):'Libre'}</h3>
-    <p>${v?esc(CLUB[v.club]?.name||'Draft')+' · '+cleanNum(v.rec?.v)+' victoires solo'+(v.run&&!v.run.over?'<br>Coupe Sakura en cours':''):'Garde une copie de ta progression actuelle.'}</p>
+    <p>${v?esc(CLUB[v.club]?.name||'Draft')+' · '+cleanNum(v.rec?.v)+' victoires solo'+(v.run&&!v.run.over?'<br>Coupe Sakura en cours':'')+(s.career&&CLUB[s.career.club]&&!s.career.over?'<br>Carrière · '+esc(CLUB[s.career.club].name)+', J'+Math.min(14,(s.career.week|0)+1):''):'Garde une copie de ta progression actuelle.'}</p>
     <div class="skRow">${button('store',i,v?'Remplacer':'Sauvegarder',false,'skGold')+(v?button('load',i,'Charger'):'')}</div></div>`
   }).join('')}</div>
-  <div class="skPane skTransfer"><div><h3>Transférer ma partie</h3><p>Équipes, tactiques, météo, coupes, tenues, disques, records et journal. Les liens de draft restent dans la session en cours. La reprise se fait entre deux matchs.</p></div>
+  <div class="skPane skTransfer"><div><h3>Transférer ma partie</h3><p>Équipes, tactiques, météo, coupes, carrière, tenues, disques, records et journal. Les liens de draft restent dans la session en cours. La reprise se fait entre deux matchs.</p></div>
   <div class="skRow">${button('export','','Exporter JSON')+button('import','','Importer')}<input type="file" id="skFile" accept=".json,application/json" hidden></div></div>
   ${readSlot('backup')?button('load','backup','Revenir à la partie précédente'):''}<div id="skAsk" role="alert"></div>`
  }
@@ -770,8 +771,10 @@ const Centre=(()=>{
  function restore(file){
    try{
     const candidate=validate(file);
+    // Fichier d'avant la carrière : la carrière en cours reste en place.
+    const hasCareer=Object.prototype.hasOwnProperty.call(file,'career'),career=hasCareer&&file.career!==null?Career.checkState(file.career):null;
     ask('Charger cette partie et redémarrer le jeu ?',()=>{
-      try{localStorage.setItem(slotName('backup'),JSON.stringify(snapshot()));localStorage.setItem(SAVE_KEY,JSON.stringify(candidate));location.reload()}
+      try{localStorage.setItem(slotName('backup'),JSON.stringify(snapshot()));localStorage.setItem(SAVE_KEY,JSON.stringify(candidate));if(hasCareer)Career.writeState(career);location.reload()}
       catch{feedbackText('Impossible de restaurer la partie',true)}
     });
    }catch{feedbackText('Sauvegarde incompatible ou incomplète',true)}
